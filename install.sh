@@ -87,6 +87,7 @@ if [[ $KIOSK -eq 1 ]]; then
   install -m 644 "$SRC_DIR/packaging/systemd/dennshub-kiosk.service" /etc/systemd/system/dennshub-kiosk.service
   systemctl daemon-reload
   systemctl set-default graphical.target >/dev/null
+  bash "$APP_DIR/scripts/setup-audio.sh" || true   # monitor speakers via HDMI
   systemctl enable dennshub-kiosk.service >/dev/null
 fi
 

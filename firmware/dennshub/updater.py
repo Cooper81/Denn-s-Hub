@@ -239,6 +239,8 @@ def install(root: Path, new_version: str, app_dir: Path = APP_DIR, run: Callable
         run(["usermod", "-aG", "video,input,render,audio", "dennshub"])  # apps need sound; harmless if already a member
         if (systemd_dir / "dennshub-kiosk.service").exists() and shutil.which("wlrctl") is None:
             run(["apt-get", "install", "-y", "-qq", "wlrctl"])  # hides the mouse pointer in the kiosk; best effort
+        if (systemd_dir / "dennshub-kiosk.service").exists() and (app_dir / "scripts" / "setup-audio.sh").exists():
+            run(["bash", str(app_dir / "scripts" / "setup-audio.sh")])  # HDMI speakers as sound default; best effort
         deps(app_dir / "firmware" / "requirements.txt")
         changed = False
         for unit in (root / "packaging" / "systemd").glob("*"):

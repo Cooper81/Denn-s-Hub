@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.4
+- Ton ueber die Monitor-Lautsprecher: Installer und Updater erkennen den belegten HDMI-Anschluss und setzen die passende Soundkarte als Standard (`/etc/asound.conf`, eine vorhandene Datei bleibt unveraendert).
+
 ## 0.7.3
 - Apps (z. B. Denn's IPTV) starten mit dem durchsichtigen Cursor-Theme, damit der Mauszeiger auf dem Touch-Display nicht mehr sichtbar ist.
 
