@@ -10,6 +10,7 @@ After=local-fs.target
 
 [Service]
 Type=oneshot
+TimeoutStartSec=90
 ExecStart=/opt/dennshub/scripts/setup-from-boot.sh
 
 [Install]

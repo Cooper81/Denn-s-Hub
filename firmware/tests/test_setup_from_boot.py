@@ -71,6 +71,14 @@ def test_open_wifi_without_password_and_valid_ssh_key(tmp_path):
     assert "wifi-security" not in (nm / "dennshub-wifi.nmconnection").read_text(encoding="utf-8")
 
 
+def test_the_script_can_never_block_the_boot():
+    # a blocking "systemctl start" here deadlocked the first boot (ssh waits for the network, the network waits for us)
+    script = SCRIPT.read_text(encoding="utf-8")
+    assert "enable --now" not in script and "--no-block start ssh" in script
+    unit = (ROOT / "packaging" / "systemd" / "dennshub-setup.service").read_text(encoding="utf-8")
+    assert "TimeoutStartSec=" in unit and "Type=oneshot" in unit
+
+
 def test_ssh_stays_off_unless_asked(tmp_path):
     _, log, _ = run(tmp_path, "USER=denn\nPASSWORD=geheim1234\nSSH=no\n")
     assert "SSH einschalten" not in log and "SSH bleibt aus" in log

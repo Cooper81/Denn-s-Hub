@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.11.2
+- **Fix:** Beim ersten Start des Images blieb der Pi bei `dennshub-setup.service` haengen (SSH wartet auf das Netzwerk, das Netzwerk auf das Setup). Das Skript startet SSH jetzt nicht mehr blockierend, jeder Befehl darin hat ein Zeitlimit, und der Dienst hat ein Startlimit von 90 Sekunden.
+
 ## 0.11.1
 - **Einrichtungsdatei fuer das Image:** Das „Anpassen“-Fenster des Raspberry Pi Imagers gibt es fuer eigene Images nicht. Statt dessen liegt `dennshub-setup.txt` auf der SD-Karte (am PC ausfuellen): Benutzer, Passwort, SSH und WLAN werden beim naechsten Start eingerichtet, danach werden die Zugangsdaten aus der Datei entfernt. Ergebnis in `dennshub-setup.log` (ohne Passwoerter).
 

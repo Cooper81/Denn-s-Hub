@@ -36,7 +36,8 @@ fail() { say "FEHLER: $*"; FAILED=1; }
 act() { # act "description" cmd args...  (never put secrets in the arguments)
   local what="$1"; shift
   if [ "$DRY" = 1 ]; then say "[test] $what"; return 0; fi
-  if "$@" >/dev/null 2>&1; then say "ok: $what"; else say "FEHLER: $what"; FAILED=1; fi
+  # timeout: this runs early in the boot, a command must never be able to block it
+  if timeout 30 "$@" >/dev/null 2>&1; then say "ok: $what"; else say "FEHLER: $what"; FAILED=1; fi
 }
 say "Denn's Hub Einrichtung $(date '+%F %T')"
 
@@ -64,7 +65,10 @@ if [ -n "$NAME" ]; then
     fi
     # ---- SSH ----
     if [ "$SSH" = yes ]; then
-      act "SSH einschalten" systemctl enable --now ssh
+      # only "enable" (no --now, no waiting): ssh starts after the network, which itself waits for this script - starting
+      # it here would block both. --no-block queues the start for later in this boot.
+      act "SSH einschalten" systemctl enable ssh
+      [ "$DRY" = 1 ] || timeout 10 systemctl --no-block start ssh >/dev/null 2>&1
       if [ -n "$KEY" ]; then
         if [[ "$KEY" =~ ^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp[0-9]+)\ [A-Za-z0-9+/=]+(\ .*)?$ ]]; then
           if [ "$DRY" = 1 ]; then say "[test] SSH-Schluessel eintragen"; else
@@ -98,9 +102,9 @@ if [ -n "$SSID" ]; then
       printf '[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n'
     } > "$conn" && chmod 600 "$conn" && say "ok: WLAN $SSID eingerichtet" || fail "WLAN-Datei konnte nicht geschrieben werden"
     if [ "$DRY" != 1 ]; then
-      command -v raspi-config >/dev/null && raspi-config nonint do_wifi_country "$(printf '%s' "$CC" | tr '[:lower:]' '[:upper:]')" >/dev/null 2>&1
-      rfkill unblock wifi >/dev/null 2>&1
-      nmcli connection reload >/dev/null 2>&1
+      command -v raspi-config >/dev/null && timeout 20 raspi-config nonint do_wifi_country "$(printf '%s' "$CC" | tr '[:lower:]' '[:upper:]')" >/dev/null 2>&1
+      timeout 10 rfkill unblock wifi >/dev/null 2>&1
+      timeout 10 nmcli connection reload >/dev/null 2>&1
     fi
   fi
 fi
