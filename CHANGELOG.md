@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.3
+- Test-Version für den Auto-Update-Weg mit dem korrigierten Updater (keine funktionalen Änderungen).
+
 ## 0.6.2
 - Fix: Das Pi-Update scheiterte beim Installieren der Python-Pakete, weil der Update-Dienst im ersetzten Firmware-Ordner stand. Der Rollback hat den Hub dabei korrekt auf der alten Version gehalten.
 - Der Updater schreibt Fehlermeldungen von Befehlen ins Protokoll (`journalctl -u dennshub-update`).
