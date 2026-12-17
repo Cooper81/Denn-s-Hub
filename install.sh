@@ -35,7 +35,7 @@ apt-get update -qq
 PKGS=(python3 python3-venv python3-pip rsync curl)
 if [[ $KIOSK -eq 1 ]]; then
   if apt-cache show chromium >/dev/null 2>&1; then PKGS+=(chromium); else PKGS+=(chromium-browser); fi
-  PKGS+=(cage wlr-randr)
+  PKGS+=(cage wlr-randr wlrctl)
 fi
 apt-get install -y -qq --no-install-recommends "${PKGS[@]}"
 

@@ -27,12 +27,19 @@ for _ in $(seq 60); do
   sleep 1
 done
 
+# cage parks the pointer in the middle of the screen where no program owns it, so the browser cannot hide it.
+# Nudging it once into the browser window lets the page's "cursor: none" take effect (needs the wlrctl package).
+if command -v wlrctl >/dev/null; then
+  ( for delay in 4 6 10 20; do sleep "$delay"; wlrctl pointer move 1 1 >/dev/null 2>&1; done ) &
+fi
+
 exec "$BROWSER" \
   --kiosk \
   --ozone-platform=wayland \
   --noerrdialogs --disable-infobars --no-first-run \
   --disable-session-crashed-bubble --disable-translate \
   --disable-pinch --overscroll-history-navigation=0 \
+  --password-store=basic \
   --check-for-update-interval=31536000 \
   --user-data-dir="$PROFILE" \
   "$URL"

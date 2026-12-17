@@ -237,6 +237,8 @@ def install(root: Path, new_version: str, app_dir: Path = APP_DIR, run: Callable
         for sh in (app_dir / "scripts").glob("*.sh"):
             sh.chmod(0o755)
         run(["usermod", "-aG", "video,input,render,audio", "dennshub"])  # apps need sound; harmless if already a member
+        if (systemd_dir / "dennshub-kiosk.service").exists() and shutil.which("wlrctl") is None:
+            run(["apt-get", "install", "-y", "-qq", "wlrctl"])  # hides the mouse pointer in the kiosk; best effort
         deps(app_dir / "firmware" / "requirements.txt")
         changed = False
         for unit in (root / "packaging" / "systemd").glob("*"):

@@ -183,6 +183,23 @@ def test_install_replaces_files_and_keeps_a_backup(tmp_path):
     assert not (app / "firmware.old").exists() and not (app / "firmware.new").exists()
 
 
+def test_update_installs_wlrctl_only_on_kiosk_systems_and_only_when_missing(tmp_path, monkeypatch):
+    def run_install(has_kiosk, has_wlrctl):
+        app = app_with_old(tmp_path / f"a{has_kiosk}{has_wlrctl}")
+        root = make_tree(tmp_path / f"n{has_kiosk}{has_wlrctl}", NEW, "new")
+        systemd = tmp_path / f"s{has_kiosk}{has_wlrctl}"
+        systemd.mkdir()
+        if has_kiosk:
+            (systemd / "dennshub-kiosk.service").write_text("[Unit]\n")
+        monkeypatch.setattr(u.shutil, "which", lambda name: "/usr/bin/wlrctl" if has_wlrctl else None)
+        run = Runner()
+        u.install(root, NEW, app_dir=app, run=run, health=lambda v: True, systemd_dir=systemd)
+        return ["apt-get", "install", "-y", "-qq", "wlrctl"] in run.calls
+    assert run_install(has_kiosk=True, has_wlrctl=False) is True
+    assert run_install(has_kiosk=True, has_wlrctl=True) is False
+    assert run_install(has_kiosk=False, has_wlrctl=False) is False  # headless install without a kiosk
+
+
 def test_failed_health_check_rolls_back(tmp_path):
     app = app_with_old(tmp_path)
     root = make_tree(tmp_path / "new", NEW, "new")

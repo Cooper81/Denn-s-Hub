@@ -109,7 +109,7 @@ apps:
 **Denn's IPTV auf dem Pi (arm64):** Paket `denns-iptv-<Version>-linux-arm64.tar.gz` nach `/opt` entpacken und `libmpv2` installieren:
 
 ```bash
-sudo apt install -y libmpv2
+sudo apt install -y libmpv2 libsecret-1-0
 sudo tar -xzf denns-iptv-<Version>-linux-arm64.tar.gz -C /opt
 ldd /opt/denns-iptv/denns_iptv | grep "not found"    # leer = alle Bibliotheken da
 ```

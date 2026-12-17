@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+- Der Mauszeiger wird beim Start einmal in den Browser geschoben (`wlrctl`), damit er unsichtbar wird; `wlrctl` wird vom Installer und vom Updater nachinstalliert.
+- Der Kiosk-Browser fragt nie nach einem Schlüsselbund-Passwort (`--password-store=basic`), auch wenn ein Schlüsselbund-Dienst installiert ist.
+
 ## 0.7.0
 - Neue Seite **Apps**: Kacheln zum Starten von Programmen im Vollbild auf dem Display, zuerst Denn's IPTV (arm64). Tippen startet, erneutes Tippen beendet.
 - Notausgang: Companion-Menü „App auf dem Pi-Display beenden“ und MQTT-Knopf „Apps beenden“ in Home Assistant.
