@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.2
+- Denn's IPTV startet in einer eigenen D-Bus-Sitzung mit `gnome-keyring`, damit das Speichern der Anmeldung (libsecret) nicht mehr abstürzt. Die Kachel prüft dafür alle nötigen Programme (`requires`) und nennt, was fehlt.
+
 ## 0.7.1
 - Der Mauszeiger wird beim Start einmal in den Browser geschoben (`wlrctl`), damit er unsichtbar wird; `wlrctl` wird vom Installer und vom Updater nachinstalliert.
 - Der Kiosk-Browser fragt nie nach einem Schlüsselbund-Passwort (`--password-store=basic`), auch wenn ein Schlüsselbund-Dienst installiert ist.

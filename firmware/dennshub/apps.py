@@ -41,9 +41,14 @@ class AppManager:
     # ---------- state ----------
 
     @staticmethod
-    def _installed(app: dict) -> bool:
-        exe = app["command"][0]
-        return Path(exe).is_file() if os.path.isabs(exe) else shutil.which(exe) is not None
+    def _missing(app: dict) -> str | None:
+        """First required program that is not there. "requires" (a path/name or a list) defaults to the command itself;
+        it lets an app be started through a wrapper (e.g. with a keyring) and still be checked for its real files."""
+        req = app.get("requires") or app["command"][0]
+        for item in [req] if isinstance(req, str) else list(req):
+            if not (Path(item).is_file() if os.path.isabs(item) else shutil.which(item) is not None):
+                return item
+        return None
 
     def running(self, app_id: str) -> bool:
         proc = self._procs.get(app_id)
@@ -73,9 +78,10 @@ class AppManager:
         if code != 0 and time.time() - when < 90:
             return dict(value=0, unit="", percent=None, text="Abgestürzt", sub=f"Beendet mit Code {code}", level="crit", details=[
                 {"label": "Beendet mit Code", "value": str(code)}, {"label": "Protokoll", "value": str(self.log_path(app_id))}])
-        if not self._installed(app):
-            return dict(value=0, unit="", percent=None, text="Nicht installiert", sub=app.get("hint", "Siehe Anleitung"), level="warn",
-                        details=[{"label": "Programm", "value": app["command"][0]}, {"label": "Hinweis", "value": app.get("hint", "Siehe Anleitung")}])
+        missing = self._missing(app)
+        if missing:
+            return dict(value=0, unit="", percent=None, text="Nicht installiert", sub=f"Fehlt: {Path(missing).name}", level="warn",
+                        details=[{"label": "Fehlt", "value": missing}, {"label": "Hinweis", "value": app.get("hint", "Siehe Anleitung")}])
         return dict(value=0, unit="", percent=None, text="Starten", sub=desc or "Antippen zum Starten", level="ok", details=[
             {"label": "Programm", "value": app["command"][0]}])
 
@@ -88,8 +94,9 @@ class AppManager:
         other = self.any_running()
         if other:
             raise AppError("Es läuft schon eine App – erst beenden" if other != app_id else "Die App läuft bereits")
-        if not self._installed(app):
-            raise AppError(f"{app.get('title', app_id)} ist nicht installiert ({app['command'][0]})")
+        missing = self._missing(app)
+        if missing:
+            raise AppError(f"{app.get('title', app_id)} ist nicht installiert (fehlt: {missing}). {app.get('hint', '')}".strip())
 
         env = dict(os.environ)
         uid = os.getuid() if hasattr(os, "getuid") else 1000

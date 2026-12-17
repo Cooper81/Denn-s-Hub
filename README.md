@@ -103,16 +103,19 @@ apps:
     title: "Denn's IPTV"
     description: "Live-TV, Filme und Serien"
     command: ["/opt/denns-iptv/denns_iptv"]
-    # env: {MEIN_WERT: "1"}   # optionale Umgebungsvariablen
+    requires: ["/opt/denns-iptv/denns_iptv"]   # optional: was vorhanden sein muss (Standard: der Befehl selbst)
+    # env: {MEIN_WERT: "1"}                    # optionale Umgebungsvariablen
 ```
 
 **Denn's IPTV auf dem Pi (arm64):** Paket `denns-iptv-<Version>-linux-arm64.tar.gz` nach `/opt` entpacken und `libmpv2` installieren:
 
 ```bash
-sudo apt install -y libmpv2 libsecret-1-0
+sudo apt install -y libmpv2 libsecret-1-0 gnome-keyring dbus
 sudo tar -xzf denns-iptv-<Version>-linux-arm64.tar.gz -C /opt
 ldd /opt/denns-iptv/denns_iptv | grep "not found"    # leer = alle Bibliotheken da
 ```
+
+Die App speichert Zugangsdaten über *libsecret*, das einen Schlüsselbund-Dienst braucht. Ohne Desktop gibt es keinen, deshalb startet die Kachel sie in einer eigenen kurzen D-Bus-Sitzung mit `gnome-keyring`; die Daten liegen im Benutzerordner des Hubs (`/var/lib/dennshub`), Anmeldungen bleiben also erhalten. Fehlt eines der Pakete, zeigt die Kachel „Nicht installiert – Fehlt: …“.
 
 Hinweise: Auf dem Display gibt es keine Bildschirmtastatur; Zugangsdaten einer App also einmal mit angeschlossener USB-Tastatur eingeben. Läuft ein Hub-Neustart (z. B. durch ein Update), wird die App beendet. Das Protokoll einer App steht in `/var/lib/dennshub/app-<id>.log`.
 

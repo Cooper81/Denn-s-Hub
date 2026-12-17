@@ -41,10 +41,15 @@ PVE_TILES = [
 ]
 
 
+# Denn's IPTV stores logins with libsecret, which needs a Secret Service. Without a desktop there is none, so the app is
+# started inside its own short-lived D-Bus session with gnome-keyring (data lives in the hub user's home, so logins persist).
+IPTV_START = ("command -v gnome-keyring-daemon >/dev/null && echo '' | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1; "
+              "exec /opt/denns-iptv/denns_iptv")
 APPS = [
     {"id": "iptv", "title": "Denn's IPTV", "icon": "tv", "colors": ["#22d3ee", "#ec4899"],
-     "command": ["/opt/denns-iptv/denns_iptv"], "description": "Live-TV, Filme und Serien",
-     "hint": "Siehe Anleitung"},
+     "command": ["dbus-run-session", "--", "sh", "-c", IPTV_START],
+     "requires": ["/opt/denns-iptv/denns_iptv", "dbus-run-session", "gnome-keyring-daemon"],
+     "description": "Live-TV, Filme und Serien", "hint": "Siehe Anleitung (IPTV auf dem Pi)"},
 ]
 
 

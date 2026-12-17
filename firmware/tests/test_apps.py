@@ -102,6 +102,25 @@ def test_tile_states_ready_missing_running_crashed(signals):
     assert crashed["text"] == "Abgestürzt" and crashed["level"] == "crit" and "139" in crashed["sub"]
 
 
+def test_requires_checks_the_real_files_behind_a_wrapper_command():
+    wrapped = one_app("dbus-run-session", requires=[REAL_EXE, "/nonexistent/helper"])
+    m = AppManager(cfg(wrapped), popen=Popen())
+    p = m.payload("iptv")
+    assert p["text"] == "Nicht installiert" and p["sub"] == "Fehlt: helper"  # names exactly what is missing
+    with pytest.raises(AppError, match="fehlt: /nonexistent/helper"):
+        m.launch("iptv")
+    ok = AppManager(cfg(one_app("whatever-wrapper", requires=REAL_EXE)), popen=Popen())
+    assert ok.payload("iptv")["text"] == "Starten"  # only "requires" counts, not the wrapper in "command"
+
+
+def test_default_iptv_app_runs_inside_its_own_keyring_session():
+    iptv = DEFAULTS["apps"][0]
+    assert iptv["command"][:2] == ["dbus-run-session", "--"]
+    script = iptv["command"][-1]
+    assert "gnome-keyring-daemon --unlock" in script and script.rstrip().endswith("exec /opt/denns-iptv/denns_iptv")
+    assert "/opt/denns-iptv/denns_iptv" in iptv["requires"] and "gnome-keyring-daemon" in iptv["requires"]
+
+
 def test_launch_uses_the_kiosk_session_and_the_app_folder(tmp_path):
     popen = Popen()
     m = AppManager(cfg(one_app(env={"FOO": 1}), data_dir=str(tmp_path)), popen=popen)
