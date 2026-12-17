@@ -22,6 +22,10 @@ public sealed class AppConfig
     public double SessionLimitMio { get; set; }
     public double WeekLimitMio { get; set; }
 
+    /// <summary>Sources of "value from the PC" tiles added in the editor (tile id on the hub -> source). They stay on this PC:
+    /// the hub never tells the companion which files to read.</summary>
+    public Dictionary<string, PcValueSource> PcValues { get; set; } = new();
+
     [JsonIgnore]
     public string Token
     {
@@ -61,4 +65,12 @@ public sealed class AppConfig
         Directory.CreateDirectory(Path.GetDirectoryName(PathOnDisk)!);
         File.WriteAllText(PathOnDisk, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
     }
+}
+
+/// <summary>Type "disk": Arg = drive letter (used space in percent). Type "file": Arg = path, the first line is shown (a number fills the bar).</summary>
+public sealed class PcValueSource
+{
+    public string Type { get; set; } = "disk";
+    public string Arg { get; set; } = "C";
+    public string Unit { get; set; } = "";
 }

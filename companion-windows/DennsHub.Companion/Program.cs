@@ -13,6 +13,7 @@ static class Program
     {
         if (args.Contains("--once")) return RunOnce(args).GetAwaiter().GetResult();
         if (args.Contains("--shot")) return Shot(args);
+        if (args.Contains("--shot-editor")) return ShotEditor(args);
         if (args.Contains("--selftest")) { AttachConsole(-1); return UpdateService.SelfTest(); }
 
         // Only one tray instance. After an admin restart the old instance may still be closing: wait a moment.
@@ -41,6 +42,32 @@ static class Program
         var path = i + 1 < args.Length ? args[i + 1] : "settings.png";
         ApplicationConfiguration.Initialize();
         using var f = new SettingsForm(new AppConfig { Url = "http://192.168.1.30:8080" });
+        f.Show();
+        Application.DoEvents();
+        using var bmp = new Bitmap(f.Width, f.Height);
+        f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height));
+        bmp.Save(path);
+        return 0;
+    }
+
+    /// <summary>Dev helper: renders the editor with demo data to a PNG. Usage: --shot-editor out.png</summary>
+    static int ShotEditor(string[] args)
+    {
+        var i = Array.IndexOf(args, "--shot-editor");
+        var path = i + 1 < args.Length ? args[i + 1] : "editor.png";
+        ApplicationConfiguration.Initialize();
+        var demo = System.Text.Json.Nodes.JsonNode.Parse("""
+            {"pages":[
+              {"id":"pc","title":"PC","tiles":[
+                {"id":"cpu","title":"CPU","default_title":"CPU","icon":"cpu","colors":["#22d3ee","#8b5cf6"],"warn":75,"crit":90,"hidden":false,"custom":false,"kind":null,"has_threshold":true},
+                {"id":"ram","title":"Arbeitsspeicher","default_title":"RAM","icon":"ram","colors":["#8b5cf6","#ec4899"],"warn":75,"crit":90,"hidden":false,"custom":false,"kind":null,"has_threshold":true},
+                {"id":"c1","title":"Laufwerk D","default_title":"Laufwerk D","icon":"board","colors":["#22d3ee","#8b5cf6"],"warn":101,"crit":101,"hidden":false,"custom":true,"kind":"pc_value","has_threshold":true},
+                {"id":"gpu","title":"GPU","default_title":"GPU","icon":"gpu","colors":["#22d3ee","#ec4899"],"warn":75,"crit":90,"hidden":true,"custom":false,"kind":null,"has_threshold":true}]},
+              {"id":"proxmox","title":"Proxmox","tiles":[
+                {"id":"pve_cpu","title":"Proxmox CPU","default_title":"Proxmox CPU","icon":"cpu","colors":["#22d3ee","#8b5cf6"],"warn":75,"crit":90,"hidden":false,"custom":false,"kind":null,"has_threshold":true},
+                {"id":"c2","title":"Home Assistant VM","default_title":"Home Assistant VM","icon":"guests","colors":["#22d3ee","#8b5cf6"],"warn":101,"crit":101,"hidden":false,"custom":true,"kind":"pve_guest","has_threshold":true}]}]}
+            """);
+        using var f = new EditorForm(null, new AppConfig(), demo);
         f.Show();
         Application.DoEvents();
         using var bmp = new Bitmap(f.Width, f.Height);

@@ -39,6 +39,7 @@ sealed class TrayApp : ApplicationContext
         menu.Items.Add(_statusItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Hub im Browser öffnen", null, (_, _) => OpenHub());
+        menu.Items.Add("Kacheln bearbeiten (Hub-Editor) …", null, (_, _) => ShowEditor());
         menu.Items.Add("Einstellungen …", null, (_, _) => ShowSettings());
         _updateItem.Click += async (_, _) => await InstallUpdateAsync();
         menu.Items.Add(_updateItem);
@@ -151,6 +152,7 @@ sealed class TrayApp : ApplicationContext
         _client = _cfg.IsComplete ? new HubClient(_cfg.Url, _cfg.Token) : null;
         _collector.Claude.SessionLimit = _cfg.SessionLimitMio * 1e6;
         _collector.Claude.WeekLimit = _cfg.WeekLimitMio * 1e6;
+        _collector.PcValues = _cfg.PcValues;
         _timer.Interval = Math.Clamp(_cfg.IntervalSeconds, 1, 60) * 1000;
         _timer.Start();
         SetStatus(_cfg.IsComplete ? "Verbinde …" : "Nicht eingerichtet – Einstellungen öffnen");
@@ -184,6 +186,14 @@ sealed class TrayApp : ApplicationContext
         _cfg.Save();
         Autostart.Set(_cfg.Autostart);
         ApplyConfig();
+    }
+
+    void ShowEditor()
+    {
+        if (_client == null) { ShowSettings(); return; }
+        using var form = new EditorForm(_client, _cfg);
+        form.ShowDialog();
+        if (form.ConfigChanged) { _cfg.Save(); _collector.PcValues = _cfg.PcValues; }
     }
 
     void OpenHub()

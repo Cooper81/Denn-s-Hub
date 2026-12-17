@@ -99,6 +99,8 @@ DEFAULTS: dict = {
     # Proxmox VE (real mode): read-only API token with role PVEAuditor on "/" (for the user AND the token)
     "proxmox": {"enabled": False, "url": "", "token_id": "", "token_secret": "", "verify_tls": False,
                 "node": "", "interval_seconds": 10},
+    # Home Assistant REST API for custom "Home Assistant value" tiles (Profile > Security > Long-lived access token)
+    "homeassistant": {"enabled": False, "url": "", "token": "", "verify_tls": True, "interval_seconds": 15},
     # Programs that can be started from the "Apps" page (only from this file: the API refers to them by id)
     "apps": APPS,
     # "requires: pc" = this page needs the Windows companion; when the PC is off the hub switches to the next page.

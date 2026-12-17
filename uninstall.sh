@@ -16,11 +16,11 @@ for arg in "$@"; do
 done
 [[ $EUID -eq 0 ]] || { echo "Bitte mit sudo starten." >&2; exit 1; }
 
-for unit in dennshub-update.timer dennshub-update.path; do
+for unit in dennshub-update.timer dennshub-update.path dennshub-system.path; do
   systemctl disable --now "$unit" 2>/dev/null || true
   rm -f "/etc/systemd/system/$unit"
 done
-for unit in dennshub-kiosk dennshub dennshub-update; do
+for unit in dennshub-kiosk dennshub dennshub-update dennshub-system; do
   systemctl disable --now "$unit.service" 2>/dev/null || true
   rm -f "/etc/systemd/system/$unit.service"
 done

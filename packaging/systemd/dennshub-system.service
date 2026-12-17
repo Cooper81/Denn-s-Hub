@@ -1,0 +1,7 @@
+[Unit]
+Description=Denn's Hub - Neustart/Ausschalten auf Anforderung
+Documentation=https://github.com/Cooper81/Denn-s-Hub
+
+[Service]
+Type=oneshot
+ExecStart=/opt/dennshub/scripts/system-action.sh

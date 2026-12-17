@@ -1,0 +1,9 @@
+[Unit]
+Description=Denn's Hub - wartet auf Neustart-/Ausschalt-Anforderungen
+
+[Path]
+PathExists=/var/lib/dennshub/system.request
+Unit=dennshub-system.service
+
+[Install]
+WantedBy=multi-user.target

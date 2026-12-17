@@ -21,10 +21,11 @@ from . import updater as upd
 from .apps import AppError, AppManager, tile_id as app_tile_id
 from .config import load_config
 from .display import DisplayController
+from .homeassistant import HAError, HASource
 from .mqtt_bridge import MqttBridge
-from .proxmox import ProxmoxError, ProxmoxSource
+from .proxmox import ProxmoxError, ProxmoxSource, guest_tile
 from .sources import MockSources, PiSources
-from .store import TileStore
+from .store import TileError, TileStore
 
 log = logging.getLogger("dennshub")
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
@@ -37,6 +38,18 @@ class LayoutBody(BaseModel):
 
 class DisplayBody(BaseModel):
     on: bool
+
+
+class TileChangeBody(BaseModel):
+    title: str | None = None
+    colors: list[str] | None = None
+    warn: float | None = None
+    crit: float | None = None
+    icon: str | None = None
+    hidden: bool | None = None
+
+
+SYSTEM_ACTIONS = ("restart-hub", "reboot", "poweroff")
 
 
 def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=None, update_fetch=None,
@@ -67,6 +80,17 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
             pve_state.update(ok=False, error="url, token_id oder token_secret fehlt in config.yaml")
             log.error("proxmox.enabled is true but %s", pve_state["error"])
 
+    # Home Assistant values for custom tiles (REST API + long-lived token, only in real mode)
+    ha_conf = cfg.get("homeassistant", {})
+    ha: HASource | None = None
+    ha_state = {"enabled": bool(ha_conf.get("enabled")) and not mock, "ok": None, "error": ""}
+    if ha_state["enabled"]:
+        if ha_conf.get("url") and ha_conf.get("token"):
+            ha = HASource(ha_conf)
+        else:
+            ha_state.update(ok=False, error="url oder token fehlt in config.yaml")
+            log.error("homeassistant.enabled is true but %s", ha_state["error"])
+
     def full_snapshot() -> dict:
         return {**store.snapshot(), "version": __version__, "mode": cfg["mode"], "theme": cfg["theme"],
                 "display": {"on": display.on, "mode": display.mode},
@@ -85,10 +109,20 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
             if app_tile_id(app_id) in store.defs:
                 store.update(app_tile_id(app_id), apps.payload(app_id))
 
+    def custom_hints() -> None:
+        """Custom tiles whose source is not configured say so instead of staying empty."""
+        for d in store.custom_of("ha") if ha is None else []:
+            store.update(d["id"], dict(value=0, unit="", percent=None, text="–", sub="Home Assistant nicht eingerichtet",
+                                       level="warn", details=[{"label": "Hinweis", "value": "homeassistant: in config.yaml aktivieren (url, token)"}]))
+        for d in store.custom_of("pve_guest") if pve is None else []:
+            store.update(d["id"], dict(value=0, unit="", percent=None, text="–", sub="Proxmox nicht eingerichtet",
+                                       level="warn", details=[{"label": "Hinweis", "value": "proxmox: in config.yaml aktivieren"}]))
+
     async def loop() -> None:
         while True:
             try:
                 refresh_apps()
+                custom_hints()
             except Exception:
                 log.exception("app status failed")
             for tid in store.tile_ids:
@@ -109,6 +143,8 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
                 for tid, payload in tiles.items():
                     if tid in store.defs:
                         store.update(tid, payload)
+                for d in store.custom_of("pve_guest"):
+                    store.update(d["id"], {**guest_tile(pve.resources, d["vmid"]), "ttl": pve.ttl})
                 if pve_state["ok"] is False:
                     log.info("Proxmox wieder erreichbar")
                 pve_state.update(ok=True, error="")
@@ -120,6 +156,24 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
                 log.exception("Proxmox poll failed")
                 pve_state.update(ok=False, error="Unerwarteter Fehler (siehe Log)")
             await asyncio.sleep(pve.interval)
+
+    async def ha_loop() -> None:
+        assert ha is not None
+        while True:
+            for d in store.custom_of("ha"):
+                try:
+                    store.update(d["id"], await asyncio.to_thread(ha.get, d))
+                    if ha_state["ok"] is False:
+                        log.info("Home Assistant wieder erreichbar")
+                    ha_state.update(ok=True, error="")
+                except HAError as exc:
+                    if ha_state["error"] != str(exc):
+                        log.error("Home Assistant: %s", exc)
+                    ha_state.update(ok=False, error=str(exc))
+                except Exception:
+                    log.exception("Home Assistant poll failed")
+                    ha_state.update(ok=False, error="Unerwarteter Fehler (siehe Log)")
+            await asyncio.sleep(ha.interval)
 
     async def check_updates() -> None:
         update_state.update(await asyncio.to_thread(upd.check, cfg, fetch))
@@ -153,6 +207,8 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         tasks = [asyncio.create_task(loop())]
         if pve is not None:
             tasks.append(asyncio.create_task(pve_loop()))
+        if ha is not None:
+            tasks.append(asyncio.create_task(ha_loop()))
         if update_state["enabled"]:
             tasks.append(asyncio.create_task(update_loop()))
         if mqtt_state["enabled"]:
@@ -177,6 +233,8 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
             t.cancel()
         if pve is not None:
             pve.close()
+        if ha is not None:
+            ha.close()
         if bridge is not None:
             bridge.stop()
 
@@ -212,6 +270,68 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
             raise HTTPException(500, "Anordnung konnte nicht gespeichert werden")
         await broadcast()
         return {"ok": True}
+
+    # ---------- editor (Windows companion): tile settings, custom tiles, restart ----------
+
+    @app.get("/api/config/tiles", dependencies=[Depends(local_or_token)])
+    def get_tile_config():
+        return {**store.editor_view(), "version": __version__,
+                "sources": {"proxmox": pve is not None, "homeassistant": ha is not None}}
+
+    @app.put("/api/config/tiles/{tile_id}", dependencies=[Depends(local_or_token)])
+    async def put_tile_config(tile_id: str, body: TileChangeBody):
+        changes = body.model_dump(exclude_unset=True)  # a value sent as null resets it to the default
+        try:
+            store.configure(tile_id, changes)
+        except KeyError:
+            raise HTTPException(404, f"Unknown tile {tile_id}")
+        except TileError as exc:
+            raise HTTPException(422, str(exc))
+        except OSError as exc:
+            log.error("Could not save tiles: %s", exc)
+            raise HTTPException(500, "Einstellung konnte nicht gespeichert werden")
+        await broadcast()
+        return {"ok": True}
+
+    @app.post("/api/config/tiles", dependencies=[Depends(local_or_token)])
+    async def post_custom_tile(spec: dict):
+        try:
+            tile = store.add_tile(spec)
+        except TileError as exc:
+            raise HTTPException(422, str(exc))
+        except OSError as exc:
+            log.error("Could not save tiles: %s", exc)
+            raise HTTPException(500, "Kachel konnte nicht gespeichert werden")
+        await broadcast()
+        return JSONResponse({"id": tile["id"]}, status_code=201)
+
+    @app.delete("/api/config/tiles/{tile_id}", dependencies=[Depends(local_or_token)])
+    async def delete_custom_tile(tile_id: str):
+        try:
+            store.remove_tile(tile_id)
+        except KeyError:
+            raise HTTPException(404, f"Unknown tile {tile_id}")
+        except TileError as exc:
+            raise HTTPException(409, str(exc))
+        except OSError as exc:
+            log.error("Could not save tiles: %s", exc)
+            raise HTTPException(500, "Kachel konnte nicht entfernt werden")
+        await broadcast()
+        return {"ok": True}
+
+    @app.post("/api/system/{action}", dependencies=[Depends(local_or_token)])
+    def post_system(action: str):
+        """Asks the root helper (systemd path unit) to restart the hub or reboot/power off the Pi."""
+        if action not in SYSTEM_ACTIONS:
+            raise HTTPException(404, "Unbekannte Aktion")
+        try:
+            request = Path(cfg["data_dir"]) / "system.request"
+            request.parent.mkdir(parents=True, exist_ok=True)
+            request.write_text(action)
+        except OSError as exc:
+            raise HTTPException(500, f"Anforderung konnte nicht gespeichert werden: {exc}")
+        log.warning("System-Aktion angefordert: %s", action)
+        return JSONResponse({"accepted": True, "action": action}, status_code=202)
 
     @app.get("/api/update")
     def get_update():
@@ -278,6 +398,8 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
                            "error": mqtt_state["error"] or (bridge.error if bridge else "")}
         if pve_state["enabled"]:
             out["proxmox"] = {"ok": pve_state["ok"], "error": pve_state["error"]}
+        if ha_state["enabled"]:
+            out["homeassistant"] = {"ok": ha_state["ok"], "error": ha_state["error"]}
         return out
 
     @app.post("/api/ingest/{tile_id}", dependencies=[Depends(auth)])

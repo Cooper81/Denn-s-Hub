@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+- **Hub-Editor im Companion** (Tray-Menue „Kacheln bearbeiten“): Kacheln umbenennen, Farben und Warn-/Kritisch-Schwellen aendern, ausblenden, Hub neu starten, Pi neu starten oder ausschalten.
+- **Neue Kacheln:** Proxmox-VM/-Container (VMID), Home-Assistant-Wert (Entity-ID, optionale Skala; neuer Abschnitt `homeassistant:` in der Konfiguration) und „Wert von diesem PC“ (Laufwerk oder Textdatei; die Quelle bleibt auf dem PC).
+- Neue API `/api/config/tiles` und `/api/system/{restart-hub|reboot|poweroff}` (Token noetig) sowie der Root-Dienst `dennshub-system.path` mit festen Aktionen.
+- Neu in Pi-Installer und -Updater: die Units `dennshub-system.*`.
+
 ## 0.7.5
 - Denn's IPTV wird mit `DENNS_KIOSK=1` gestartet: ein IPTV-Build mit Kiosk-Modus laeuft dann im Vollbild ohne Titelleiste. Aeltere Builds ignorieren die Variable.
 

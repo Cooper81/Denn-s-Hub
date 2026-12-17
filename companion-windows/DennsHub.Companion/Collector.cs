@@ -55,6 +55,40 @@ public sealed class Collector : IDisposable
 
     static string F(double v, int d = 0) => v.ToString("F" + d, Inv);
 
+    /// <summary>Tiles added in the editor ("value from the PC"). Set by the tray app from the settings.</summary>
+    public IReadOnlyDictionary<string, PcValueSource> PcValues { get; set; } = new Dictionary<string, PcValueSource>();
+
+    /// <summary>One payload for a custom tile. Never throws: a problem becomes a readable tile text.</summary>
+    public static TilePayload ReadPcValue(PcValueSource src)
+    {
+        try
+        {
+            if (src.Type == "disk")
+            {
+                var letter = (src.Arg.Trim().TrimEnd(':', '\\') + "C")[..1].ToUpperInvariant();
+                var dr = new DriveInfo(letter);
+                if (!dr.IsReady) return new(null, "", null, "nicht bereit", new() { new("Laufwerk", letter + ":") }, "Laufwerk nicht bereit");
+                double total = dr.TotalSize / 1e9, free = dr.AvailableFreeSpace / 1e9;
+                var used = total > 0 ? (1 - free / total) * 100 : 0;
+                return new(Math.Round(used), "%", used, F(used) + " %", new()
+                    { new("Laufwerk", letter + ":"), new("Gesamt", F(total) + " GB"), new("Frei", F(free) + " GB") }, F(free) + " GB frei");
+            }
+            if (src.Type == "file")
+            {
+                using var fs = new FileStream(src.Arg, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var rd = new StreamReader(fs);
+                var line = (rd.ReadLine() ?? "").Trim();
+                if (line.Length > 60) line = line[..60];
+                var det = new List<Detail> { new("Datei", Path.GetFileName(src.Arg)), new("Inhalt", line.Length == 0 ? "(leer)" : line) };
+                if (double.TryParse(line.Replace(',', '.'), NumberStyles.Float, Inv, out var num))
+                    return new(num, src.Unit, null, (F(num, num % 1 == 0 ? 0 : 1) + " " + src.Unit).Trim(), det);
+                return new(null, "", null, line.Length == 0 ? "–" : line, det);
+            }
+        }
+        catch (Exception e) { return new(null, "", null, "Fehler", new() { new("Problem", e.Message) }, "nicht lesbar"); }
+        return new(null, "", null, "?", new());
+    }
+
     public Dictionary<string, TilePayload> Collect()
     {
         foreach (var h in AllHardware()) { try { h.Update(); } catch { } }
@@ -166,6 +200,9 @@ public sealed class Collector : IDisposable
         var nd = new List<Detail> { new("Download", F(down, 1) + " MB/s"), new("Upload", F(up, 1) + " MB/s") };
         if (nic != null) { nd.Add(new("Adapter", nic.Name)); nd.Add(new("Link", F(nic.Speed / 1e6) + " MBit/s")); }
         result["net"] = new(Math.Round(down, 1), "MB/s", Math.Min(100, down), "↓ " + F(down, 1) + " MB/s", nd);
+
+        // ---- custom "value from the PC" tiles ----
+        foreach (var (id, src) in PcValues) result[id] = ReadPcValue(src);
 
         // ---- Claude usage (only when Claude Code logs exist on this PC) ----
         try { var claude = Claude.Compute(); if (claude != null) result["claude"] = claude; } catch { }

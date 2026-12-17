@@ -129,6 +129,26 @@ def build_tiles(node: str, status: dict, resources: list[dict], rrd: list[dict],
     return out
 
 
+def guest_tile(resources: list[dict], vmid: int, now: float | None = None) -> dict:
+    """Tile payload for one VM or container (custom "pve_guest" tiles)."""
+    g = next((r for r in resources if r.get("type") in ("qemu", "lxc") and int(r.get("vmid", -1)) == vmid), None)
+    if g is None:
+        return dict(value=0, unit="", percent=None, text="?", sub=f"ID {vmid} nicht gefunden", level="warn",
+                    details=[_d("Hinweis", f"Keine VM oder Container mit der ID {vmid}")])
+    kind = "VM" if g["type"] == "qemu" else "Container"
+    head = [_d("Name", str(g.get("name", "?"))), _d("Art", f"{kind} {vmid}")]
+    if g.get("status") != "running":
+        return dict(value=0, unit="", percent=None, text="Aus", sub=str(g.get("name", "")), level="warn",
+                    details=head + [_d("Status", "gestoppt")])
+    cpu = float(g.get("cpu", 0)) * 100
+    mem, maxmem = float(g.get("mem", 0)), float(g.get("maxmem", 0))
+    details = head + [_d("Status", "laeuft"), _d("CPU", f"{cpu:.0f} %"),
+                      _d("RAM", f"{gb(mem)} / {gb(maxmem)}" if maxmem else gb(mem)),
+                      _d("Laufzeit", duration(float(g.get("uptime", 0))))]
+    return dict(value=round(cpu), unit="%", percent=cpu, text=f"{cpu:.0f} %", sub=str(g.get("name", "")),
+                level="ok", details=details)
+
+
 def _backup_tile(tasks: list[dict], now: float) -> dict:
     jobs = sorted((t for t in tasks if t.get("type") == "vzdump"), key=lambda t: t.get("starttime", 0), reverse=True)
     if not jobs:
@@ -162,6 +182,7 @@ class ProxmoxSource:
         self.base = conf["url"].rstrip("/") + "/api2/json"
         self.node = conf.get("node") or ""
         self.interval = max(5, int(conf.get("interval_seconds", 10)))
+        self.resources: list[dict] = []
         self.ttl = max(15, self.interval * 3)  # tiles stay "online" for a few missed polls
         self._client = httpx.Client(
             headers={"Authorization": f"PVEAPIToken={conf['token_id']}={conf['token_secret']}"},
@@ -209,6 +230,7 @@ class ProxmoxSource:
         except ProxmoxError as exc:
             log.warning("tasks: %s", exc)
             tasks = None
+        self.resources = resources  # custom guest tiles read from this
         tiles = build_tiles(node, status, resources, rrd, tasks)
         for payload in tiles.values():
             payload["ttl"] = self.ttl

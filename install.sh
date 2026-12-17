@@ -74,7 +74,7 @@ chmod 640 "$CONF_DIR/config.yaml"
 
 log "Dienste einrichten"
 install -m 644 "$SRC_DIR/packaging/systemd/dennshub.service" /etc/systemd/system/dennshub.service
-for unit in dennshub-update.service dennshub-update.timer dennshub-update.path; do
+for unit in dennshub-update.service dennshub-update.timer dennshub-update.path dennshub-system.service dennshub-system.path; do
   install -m 644 "$SRC_DIR/packaging/systemd/$unit" "/etc/systemd/system/$unit"
 done
 systemctl daemon-reload
@@ -82,6 +82,8 @@ systemctl enable dennshub.service >/dev/null
 systemctl restart dennshub.service
 # daily update check (10:00) and "update now" requests from the hub / Windows companion
 systemctl enable --now dennshub-update.timer dennshub-update.path >/dev/null
+# restart / reboot / power off requests from the editor (Windows companion)
+systemctl enable --now dennshub-system.path >/dev/null
 
 if [[ $KIOSK -eq 1 ]]; then
   install -m 644 "$SRC_DIR/packaging/systemd/dennshub-kiosk.service" /etc/systemd/system/dennshub-kiosk.service

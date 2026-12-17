@@ -2,6 +2,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace DennsHub.Companion;
 
@@ -91,6 +92,35 @@ public sealed class HubClient : IDisposable
         }
         catch (Exception e) { return Describe(e); }
     }
+
+    // ---------- editor ----------
+
+    /// <summary>Generic call for the editor. Returns the JSON answer (or null) and a short German error (or null).</summary>
+    async Task<(JsonNode? Body, string? Error)> SendAsync(HttpMethod method, string path, JsonNode? body = null)
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(method, _baseUrl + path);
+            if (body != null) req.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+            using var r = await _http.SendAsync(req);
+            var text = await r.Content.ReadAsStringAsync();
+            JsonNode? json = null;
+            try { json = string.IsNullOrWhiteSpace(text) ? null : JsonNode.Parse(text); } catch { }
+            if (r.IsSuccessStatusCode) return (json, null);
+            if (r.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized) return (null, "Token falsch");
+            var detail = json?["detail"]?.GetValue<string>();
+            return (null, detail ?? $"Hub antwortet mit {(int)r.StatusCode} (ist der Hub aktuell? Hub-Update prüfen)");
+        }
+        catch (Exception e) { return (null, Describe(e)); }
+    }
+
+    public Task<(JsonNode? Body, string? Error)> GetTileConfigAsync() => SendAsync(HttpMethod.Get, "/api/config/tiles");
+    public async Task<string?> ChangeTileAsync(string id, JsonObject changes) => (await SendAsync(HttpMethod.Put, $"/api/config/tiles/{Uri.EscapeDataString(id)}", changes)).Error;
+    public Task<(JsonNode? Body, string? Error)> AddTileAsync(JsonObject spec) => SendAsync(HttpMethod.Post, "/api/config/tiles", spec);
+    public async Task<string?> DeleteTileAsync(string id) => (await SendAsync(HttpMethod.Delete, $"/api/config/tiles/{Uri.EscapeDataString(id)}")).Error;
+
+    /// <summary>action: restart-hub | reboot | poweroff</summary>
+    public async Task<string?> SystemAsync(string action) => (await SendAsync(HttpMethod.Post, $"/api/system/{action}")).Error;
 
     static string Describe(Exception e) => e switch
     {

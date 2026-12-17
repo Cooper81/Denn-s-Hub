@@ -89,6 +89,17 @@ proxmox:
 
 Kacheln: Server-CPU, -RAM, VMs & Container (mit Liste), Speicher (je Pool), Last, Netzwerk, Backup (letzter `vzdump`-Lauf, bei Fehler rot) und Laufzeit/Version. Alle 10 s aktualisiert; ist Proxmox nicht erreichbar, zeigen die Kacheln „Offline“ und der Hub läuft normal weiter.
 
+## Hub-Editor (am PC)
+
+Im Tray-Menü des Companions: **Kacheln bearbeiten (Hub-Editor) …**. Dort kannst du
+
+- Kacheln **umbenennen**, die **Farben** (Verlauf) und die **Warn-/Kritisch-Schwellen** ändern,
+- Kacheln **ausblenden** und wieder einblenden (eingebaute Kacheln lassen sich nur ausblenden),
+- **neue Kacheln** anlegen: eine **Proxmox-VM/-Container** (per VMID), einen **Home-Assistant-Wert** (Entity-ID, optional mit Skala für den Balken) oder einen **Wert von diesem PC** (Laufwerk belegt in % oder die erste Zeile einer Textdatei),
+- den **Hub-Dienst neu starten**, den **Pi neu starten** oder **ausschalten**.
+
+Änderungen gelten sofort auf dem Display. Die Einstellungen liegen auf dem Pi in `/var/lib/dennshub/tiles.json`, die Reihenfolge wie bisher in `layout.json`. Für Home-Assistant-Kacheln trägst du in `/etc/dennshub/config.yaml` unter `homeassistant:` Adresse und einen *Long-Lived Access Token* selbst ein (Profil → Sicherheit). Die Quellen der PC-Wert-Kacheln bleiben auf dem PC (`%APPDATA%\DennsHub\companion.json`); der Hub kann dem Companion keine Dateien zum Lesen vorgeben. Neustart und Ausschalten laufen über einen kleinen Root-Dienst (`dennshub-system.path`), der nur diese drei festen Aktionen kennt.
+
 ## Apps (z. B. Denn's IPTV)
 
 Neben „PC“ und „Proxmox“ gibt es die Seite **Apps** mit einer Kachel pro Programm. Ein Tipp startet die App im Vollbild über dem Dashboard; beendest du sie, ist das Dashboard wieder da. Tippst du die Kachel einer laufenden App noch einmal an, wird sie beendet.
