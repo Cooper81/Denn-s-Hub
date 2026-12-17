@@ -64,6 +64,7 @@ jobs:
     needs: [pi, companion]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4 # for CHANGELOG.md (release notes)
       - uses: actions/download-artifact@v4
         with:
           path: dl
@@ -80,7 +81,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          VER="${GITHUB_REF_NAME#v}"
+          # release notes = this version's section of CHANGELOG.md (shown in the companion's update dialog)
+          awk -v v="$VER" '$0 == "## " v {f=1; next} /^## /{f=0} f' CHANGELOG.md | sed '/./,$!d' > notes.md
+          [ -s notes.md ] || echo "Siehe CHANGELOG.md" > notes.md
           PRE=""
           case "$GITHUB_REF_NAME" in *-*) PRE="--prerelease";; esac
           gh release create "$GITHUB_REF_NAME" dl/* --repo "$GITHUB_REPOSITORY" \
-            --title "Denn's Hub ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag $PRE
+            --title "Denn's Hub ${VER}" --notes-file notes.md --verify-tag $PRE
