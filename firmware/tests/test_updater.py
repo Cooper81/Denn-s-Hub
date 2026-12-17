@@ -202,7 +202,7 @@ def test_failed_pip_install_rolls_back(tmp_path):
     state = {"first": True}
 
     def run(cmd):
-        if "pip" in cmd[0] and state["first"]:
+        if "pip" in cmd and state["first"]:  # the call is: python -m pip install ...
             state["first"] = False
             return 1  # the new requirements cannot be installed
         return 0
@@ -243,6 +243,21 @@ def test_apply_update_rejects_version_mismatch_and_up_to_date(tmp_path):
     same = u.apply_update(CFG, app_dir=app, fetch=fake_github(make_archive(tmp_path, "0.0.1"), "0.0.1"),
                           run=Runner(), health=lambda v: True, systemd_dir=tmp_path)
     assert same["result"] == "none"
+
+
+def test_commands_never_run_in_the_replaced_firmware_folder(monkeypatch):
+    """Regression: pip failed because the service's working directory (firmware/) had been replaced by the update."""
+    seen = {}
+
+    class Done:
+        returncode, stdout, stderr = 0, "", ""
+
+    def fake_run(cmd, **kw):
+        seen.update(kw)
+        return Done()
+    monkeypatch.setattr(u.subprocess, "run", fake_run)
+    assert u._run(["pip", "install"]) == 0
+    assert seen["cwd"] == "/"
 
 
 def test_status_file_roundtrip(tmp_path):

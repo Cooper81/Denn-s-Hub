@@ -151,7 +151,10 @@ def safe_extract(archive: Path, dest: Path) -> Path:
         for m in tf.getmembers():
             m.uid = m.gid = 0
             m.uname = m.gname = ""
-            tf.extract(m, dest)
+            try:
+                tf.extract(m, dest, filter="data")  # Python 3.12+ (also backported): strips unsafe metadata
+            except TypeError:
+                tf.extract(m, dest)  # older Python: the checks above already reject unsafe entries
     root = dest / "dennshub"
     if not (root / "firmware" / "dennshub" / "__init__.py").is_file():
         raise UpdateError("Archiv enthält keine gültige Hub-Firmware")
@@ -168,7 +171,19 @@ def version_in_tree(root: Path) -> str:
 # ---------- installing ----------
 
 def _run(cmd: list[str]) -> int:
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=600).returncode
+    """Runs a command with a sane environment (systemd services start with an almost empty one) and logs why it failed."""
+    env = dict(os.environ)
+    env.setdefault("HOME", "/root")
+    env.setdefault("LANG", "C.UTF-8")
+    env.setdefault("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
+    env["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"
+    env["PIP_NO_INPUT"] = "1"
+    # cwd="/": the service starts inside /opt/dennshub/firmware, which an update replaces - a deleted working
+    # directory makes pip fail immediately
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, env=env, cwd="/")
+    if r.returncode != 0:
+        log.error("Befehl fehlgeschlagen (Code %s): %s\n%s", r.returncode, " ".join(cmd[:4]), (r.stderr or r.stdout or "").strip()[-800:])
+    return r.returncode
 
 
 def _health_ok(version: str, port: int = 8080, seconds: int = 45) -> bool:
@@ -199,6 +214,10 @@ def _swap_in(src: Path, dst: Path) -> None:
 def install(root: Path, new_version: str, app_dir: Path = APP_DIR, run: Callable[[list[str]], int] = _run,
             health: Callable[[str], bool] = _health_ok, systemd_dir: Path = Path("/etc/systemd/system")) -> None:
     """Replace firmware+scripts with the new tree; roll back if the new version does not become healthy."""
+    try:
+        os.chdir("/")  # never stay inside a folder that is about to be replaced
+    except OSError:
+        pass
     backup = app_dir / "backup"
     shutil.rmtree(backup, ignore_errors=True)
     backup.mkdir(parents=True)
@@ -208,9 +227,9 @@ def install(root: Path, new_version: str, app_dir: Path = APP_DIR, run: Callable
     (backup / "VERSION").write_text(__version__)
 
     def deps(req: Path) -> None:
-        pip = app_dir / "venv" / "bin" / "pip"
-        if run([str(pip), "install", "-q", "-r", str(req)]) != 0:
-            raise UpdateError("Python-Pakete konnten nicht installiert werden")
+        python = app_dir / "venv" / "bin" / "python"
+        if run([str(python), "-m", "pip", "install", "-q", "-r", str(req)]) != 0:
+            raise UpdateError("Python-Pakete konnten nicht installiert werden (Details: journalctl -u dennshub-update)")
 
     try:
         _swap_in(root / "firmware", app_dir / "firmware")

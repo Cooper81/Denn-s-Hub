@@ -9,6 +9,8 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 User=root
-WorkingDirectory=/opt/dennshub/firmware
+# Do not run inside /opt/dennshub/firmware: an update replaces that folder.
+WorkingDirectory=/
+Environment=PYTHONPATH=/opt/dennshub/firmware
 ExecStart=/opt/dennshub/venv/bin/python -m dennshub.updater --apply
 TimeoutStartSec=900
