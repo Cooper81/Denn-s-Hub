@@ -1,4 +1,4 @@
 # Copyright (c) 2026 Cooper81 - MIT License
 """Denn's Hub firmware."""
 
-__version__ = "0.10.1"
+__version__ = "0.11.0"

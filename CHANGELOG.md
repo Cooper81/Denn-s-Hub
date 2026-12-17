@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0
+- **Fertiges Pi-Image** (Raspberry Pi OS Lite 64-bit + Denn's Hub + Touch-Kiosk) zum Flashen mit dem Raspberry Pi Imager; wird mit pi-gen in GitHub Actions gebaut (Workflow „Image“, `pi-gen` auf einen festen Stand festgelegt). Benutzer, Passwort, WLAN und SSH setzt man im Imager.
+- Jeder Pi erzeugt beim ersten Start ein eigenes Kopplungs-Token (`dennshub-firstboot.service`); im Image steckt kein Geheimnis. Das Token liegt in `dennshub-token.txt` auf der Boot-Partition.
+- `install.sh --image` fuer den Image-Bau (keine Dienste starten, kein Token).
+
 ## 0.10.1
 - **Update aus der IPTV-App:** `POST /api/apps/<id>/update` (am Display ohne Token, aus dem Netz mit Token): der Hub schliesst die App, installiert die neueste Version mit Pruefsumme und startet sie neu; bei einem Fehler kommt die alte Version zurueck. Die Kachel zeigt waehrenddessen „Aktualisiere …“.
 - Apps bekommen die Umgebungsvariable `DENNS_HUB_URL` (z. B. `http://127.0.0.1:8080`).

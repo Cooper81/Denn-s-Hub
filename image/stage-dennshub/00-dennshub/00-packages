@@ -1,0 +1,13 @@
+python3
+python3-venv
+python3-pip
+rsync
+curl
+chromium
+cage
+wlr-randr
+wlrctl
+libmpv2
+libsecret-1-0
+gnome-keyring
+dbus

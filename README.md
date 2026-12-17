@@ -15,6 +15,18 @@ Touch-Dashboard für den Raspberry Pi: PC-Werte (CPU, RAM, Festplatten, Temperat
 - Raspberry Pi 4 Model B, Raspberry Pi OS Bookworm (64-bit)
 - 10,1" LCD „Display-H“, 1024×600, USB-Touch (Helligkeit am Drehrad des Displays)
 
+## Fertiges Image (flashen statt installieren)
+
+Statt von Hand zu installieren, kannst du das fertige Image mit dem **Raspberry Pi Imager** auf die SD-Karte schreiben:
+
+1. Lade `DennsHub-<Version>-pi4.img.xz` aus den [Releases](https://github.com/Cooper81/Denn-s-Hub/releases) (nur Versionen, an denen die Datei hängt).
+2. Imager: *Betriebssystem → Eigenes Image verwenden* → die Datei wählen, SD-Karte wählen.
+3. **Wichtig:** Im Fenster „Einstellungen“ (Zahnrad / „Anpassen“) Benutzername, Passwort, WLAN und SSH eintragen. Das Image hat keinen bekannten Zugang; ohne diese Angaben kommst du nicht per SSH auf den Pi.
+4. SD-Karte in den Pi stecken. Nach dem ersten Start erscheint das Dashboard.
+5. Das **Kopplungs-Token** für den Windows-Companion steht danach auf der SD-Karte (kleine Partition, vom PC lesbar) in `dennshub-token.txt`, oder auf dem Pi mit `sudo grep token /etc/dennshub/config.yaml`. Datei nach dem Koppeln löschen.
+
+Jeder Pi bekommt beim ersten Start sein eigenes Token; im Image steckt kein Geheimnis. Danach aktualisiert sich der Hub wie gewohnt selbst. Proxmox, Home Assistant und MQTT trägst du anschließend in `/etc/dennshub/config.yaml` ein.
+
 ## Installation auf dem Pi
 
 Voraussetzung: Raspberry Pi OS Lite (64-Bit), per SSH erreichbar. Dann auf dem Pi:

@@ -1,0 +1,14 @@
+# Copyright (c) 2026 Cooper81 - MIT License
+# First boot of a flashed image: creates this Pi's own pairing token before the hub starts.
+[Unit]
+Description=Denn's Hub: first boot setup (pairing token)
+ConditionPathExists=/etc/dennshub/firstboot
+Before=dennshub.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/dennshub/scripts/firstboot.sh
+
+[Install]
+WantedBy=multi-user.target
