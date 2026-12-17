@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Cooper81 - MIT License
 # Builds the flashable Raspberry Pi image (Raspberry Pi OS Lite 64-bit + Denn's Hub + touch kiosk) with pi-gen
-# and attaches it to an existing release. Started by hand: Actions > Image > Run workflow, tag e.g. v0.10.1.
+# and, only when "publish" is set, attaches it to an existing release. Otherwise it stays a private build artifact
+# for testing. Started by hand: Actions > Image > Run workflow, tag e.g. v0.11.0.
 # Takes about 1 to 2 hours. The pi-gen version is pinned to a fixed commit.
 name: Image
 
@@ -8,8 +9,12 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag the image is attached to (e.g. v0.10.1)"
+        description: "Release tag the image is built from (e.g. v0.10.1)"
         required: true
+      publish:
+        description: "Attach the image to the public release (false = only keep it as a build artifact for testing)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -26,6 +31,7 @@ jobs:
     timeout-minutes: 300
     env:
       TAG: ${{ inputs.tag }}
+      PUBLISH: ${{ inputs.publish }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check the tag
@@ -58,7 +64,7 @@ jobs:
         run: |
           cd pi-gen
           ./build-docker.sh
-      - name: Name, checksum and attach to the release
+      - name: Name and checksum
         run: |
           cd pi-gen/deploy
           ls -lh
@@ -66,4 +72,17 @@ jobs:
           OUT="DennsHub-${TAG}-pi4.img.xz"
           mv "$IMG" "$OUT"
           sha256sum "$OUT" > "$OUT.sha256"
-          gh release upload "$TAG" "$OUT" "$OUT.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+      - name: Keep as build artifact (for testing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: DennsHub-${{ inputs.tag }}-pi4
+          path: |
+            pi-gen/deploy/DennsHub-*.img.xz
+            pi-gen/deploy/DennsHub-*.sha256
+          retention-days: 7
+          compression-level: 0
+      - name: Attach to the public release (only when asked)
+        if: ${{ inputs.publish }}
+        run: |
+          cd pi-gen/deploy
+          gh release upload "$TAG" "DennsHub-${TAG}-pi4.img.xz" "DennsHub-${TAG}-pi4.img.xz.sha256" --clobber --repo "$GITHUB_REPOSITORY"
