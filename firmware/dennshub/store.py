@@ -109,6 +109,7 @@ class TileStore:
                 "percent": cur.get("percent") if cur else None,
                 "text": cur.get("text", "–") if cur else "–",
                 "sub": cur.get("sub") if cur else None,
+                "action": d.get("action"),  # "launch" = tapping starts an app instead of opening the detail view
                 "details": cur.get("details", []) if cur else [],
                 "history": list(self.hist[tid]),
                 "updated": cur["updated"] if cur else None,

@@ -97,7 +97,9 @@ def test_discovery_state_and_availability_on_connect():
     assert b.client.will == ("dennshub/status", "offline", True) and b.client.addr == ("192.168.1.20", 1883)
     b.client.on_connect(b.client, None, {}, RC(False), None)
     topics = {t: (p, r) for t, p, r in b.client.published}
-    assert b.client.subscribed == ["dennshub/display/set"]
+    assert b.client.subscribed == ["dennshub/display/set", "dennshub/apps/stop"]
+    stop_conf = json.loads(topics["homeassistant/button/dennshub_stop_apps/config"][0])
+    assert stop_conf["command_topic"] == "dennshub/apps/stop" and stop_conf["payload_press"] == "PRESS"
     conf = json.loads(topics["homeassistant/switch/dennshub_display/config"][0])
     assert conf["command_topic"] == "dennshub/display/set" and conf["unique_id"] == "dennshub_display"
     assert conf["device"]["identifiers"] == ["dennshub"] and topics["homeassistant/switch/dennshub_display/config"][1] is True
@@ -111,6 +113,16 @@ def test_commands_on_off_and_garbage():
     for payload in (b"OFF", b" on ", b"toggle", b""):
         b._on_message(None, None, msg(payload))
     assert got == [False, True]
+
+
+def test_stop_apps_button():
+    stopped = []
+    b = MqttBridge({"host": "192.168.1.20"}, "0.7.0", lambda on: None, client_factory=FakeMqtt, on_stop_apps=lambda: stopped.append(1))
+    msg = lambda topic, p: type("M", (), {"topic": topic, "payload": p})()
+    b._on_message(None, None, msg("dennshub/apps/stop", b"PRESS"))
+    b._on_message(None, None, msg("dennshub/apps/stop", b"nonsense"))
+    b._on_message(None, None, msg("dennshub/display/set", b"OFF"))  # must not trigger the stop button
+    assert stopped == [1]
 
 
 def test_state_is_published_only_when_connected():

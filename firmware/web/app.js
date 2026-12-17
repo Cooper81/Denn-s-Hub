@@ -25,6 +25,8 @@ const ICONS = {
   load: "M4 18a8 8 0 1116 0 M12 18l4-6 M6 18h.01 M18 18h.01",
   backup: "M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z M9 12l2 2 4-4",
   uptime: "M12 4a8 8 0 100 16 8 8 0 000-16z M12 8v4l3 2",
+  tv: "M3 8h18v12H3z M8 4l4 4 4-4 M9 12.5v3l3.5-1.5z",
+  apps: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
 };
 function iconSvg(name, id) {
   return `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="url(#g-${id})" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -47,9 +49,25 @@ function makeTile(t) {
   el.querySelector(".t-title").textContent = t.title;
   el.addEventListener("click", () => {
     if (state.edit || Date.now() < suppressClickUntil) return;
+    const cur = state.tiles[t.id];
+    if (cur && cur.action === "launch") return launchApp(cur);
     openDetail(t.id);
   });
   return el;
+}
+
+// Apps page: a tap starts the app fullscreen above the dashboard; on a running app it stops it again.
+async function launchApp(t) {
+  const running = t.text === "Läuft";
+  const url = running ? "/api/apps/stop" : `/api/apps/${t.id.replace(/^app_/, "")}/launch`;
+  toast(running ? "App wird beendet …" : `${t.title} wird gestartet …`);
+  try {
+    const r = await fetch(url, { method: "POST" });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      toast(r.status === 403 ? "Apps starten geht nur direkt am Display." : j.detail || "Das hat nicht geklappt.");
+    }
+  } catch { toast("Keine Verbindung zum Hub."); }
 }
 
 function updateTiles() {

@@ -43,7 +43,7 @@ log "Benutzer und Ordner"
 if ! id -u "$APP_USER" >/dev/null 2>&1; then
   useradd --system --create-home --home-dir "$DATA_DIR" --shell /usr/sbin/nologin "$APP_USER"
 fi
-usermod -aG video,input,render,tty "$APP_USER"
+usermod -aG video,input,render,audio,tty "$APP_USER"
 install -d -o "$APP_USER" -g "$APP_USER" "$DATA_DIR"
 install -d "$APP_DIR" "$CONF_DIR"
 

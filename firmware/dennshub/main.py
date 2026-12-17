@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from . import updater as upd
+from .apps import AppError, AppManager, tile_id as app_tile_id
 from .config import load_config
 from .display import DisplayController
 from .mqtt_bridge import MqttBridge
@@ -38,8 +39,10 @@ class DisplayBody(BaseModel):
     on: bool
 
 
-def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=None, update_fetch=None) -> FastAPI:
+def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=None, update_fetch=None,
+               app_popen=None) -> FastAPI:
     store = TileStore(cfg)
+    apps = AppManager(cfg, popen=app_popen) if app_popen else AppManager(cfg)
     mock = cfg["mode"] == "mock"
     update_conf = cfg.get("updates", {})
     update_state = {"enabled": bool(update_conf.get("enabled")) and not mock, "current": __version__, "latest": None,
@@ -77,8 +80,17 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
             except Exception:
                 clients.discard(ws)
 
+    def refresh_apps() -> None:
+        for app_id in apps.apps:
+            if app_tile_id(app_id) in store.defs:
+                store.update(app_tile_id(app_id), apps.payload(app_id))
+
     async def loop() -> None:
         while True:
+            try:
+                refresh_apps()
+            except Exception:
+                log.exception("app status failed")
             for tid in store.tile_ids:
                 try:
                     data = sources.get(tid)
@@ -124,6 +136,12 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
                 log.exception("update check failed")
             await asyncio.sleep(6 * 3600)
 
+    async def stop_apps() -> list:
+        stopped = await asyncio.to_thread(apps.stop)
+        refresh_apps()
+        await broadcast()
+        return stopped
+
     async def apply_display(on: bool) -> None:
         await asyncio.to_thread(display.set, on)  # runs wlr-randr, keep it off the event loop
         await broadcast()
@@ -146,6 +164,7 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
                     bridge = MqttBridge(
                         mqtt_conf, __version__,
                         on_command=lambda on: asyncio.run_coroutine_threadsafe(apply_display(on), running_loop),
+                        on_stop_apps=lambda: asyncio.run_coroutine_threadsafe(stop_apps(), running_loop),
                         client_factory=mqtt_factory)
                     display.subscribe(bridge.publish_display)
                     bridge.start()
@@ -153,6 +172,7 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
                     mqtt_state["error"] = f"MQTT konnte nicht starten: {exc}"
                     log.error(mqtt_state["error"])
         yield
+        apps.stop()  # an app started from the hub must not outlive it
         for t in tasks:
             t.cancel()
         if pve is not None:
@@ -214,6 +234,24 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         except OSError as exc:
             raise HTTPException(500, f"Anforderung konnte nicht gespeichert werden: {exc}")
         return JSONResponse({"accepted": True, "version": update_state["latest"]}, status_code=202)
+
+    @app.get("/api/apps")
+    def get_apps():
+        return [{"id": a, "title": apps.apps[a].get("title", a), "running": apps.running(a)} for a in apps.apps]
+
+    @app.post("/api/apps/stop", dependencies=[Depends(local_or_token)])
+    async def post_apps_stop():
+        return {"stopped": await stop_apps()}
+
+    @app.post("/api/apps/{app_id}/launch", dependencies=[Depends(local_or_token)])
+    async def post_app_launch(app_id: str):
+        try:
+            await asyncio.to_thread(apps.launch, app_id)
+        except AppError as exc:
+            raise HTTPException(exc.code, str(exc))
+        refresh_apps()
+        await broadcast()
+        return JSONResponse({"started": app_id}, status_code=202)
 
     @app.get("/api/display")
     def get_display():

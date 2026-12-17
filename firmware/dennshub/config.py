@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import logging
 import os
+import re
 from pathlib import Path
 
 import yaml
@@ -40,6 +41,28 @@ PVE_TILES = [
 ]
 
 
+APPS = [
+    {"id": "iptv", "title": "Denn's IPTV", "icon": "tv", "colors": ["#22d3ee", "#ec4899"],
+     "command": ["/opt/denns-iptv/denns_iptv"], "description": "Live-TV, Filme und Serien",
+     "hint": "Siehe Anleitung"},
+]
+
+
+def build_apps_page(apps: list) -> dict | None:
+    """The "Apps" page: one launch tile per app. Invalid entries are skipped (a typo must not break the hub)."""
+    tiles = []
+    for a in apps if isinstance(apps, list) else []:
+        cmd = a.get("command") if isinstance(a, dict) else None
+        if not (isinstance(a, dict) and re.fullmatch(r"[a-z0-9_-]+", str(a.get("id", "")))
+                and isinstance(cmd, list) and cmd and all(isinstance(c, str) for c in cmd)):
+            log.error("Ignoring invalid app entry: %r", a)
+            continue
+        tiles.append({"id": f"app_{a['id']}", "title": a.get("title", a["id"]), "icon": a.get("icon", "apps"),
+                      "colors": a.get("colors", ["#22d3ee", "#8b5cf6"]), "source": "app", "action": "launch",
+                      "app": a["id"], "warn": 101, "crit": 101})
+    return {"id": "apps", "title": "Apps", "tiles": tiles} if tiles else None
+
+
 def default_data_dir() -> str:
     """Where the hub keeps small state files (tile order). /var/lib/dennshub on the Pi, ./data elsewhere."""
     pi_dir = Path("/var/lib/dennshub")
@@ -70,12 +93,16 @@ DEFAULTS: dict = {
     # Proxmox VE (real mode): read-only API token with role PVEAuditor on "/" (for the user AND the token)
     "proxmox": {"enabled": False, "url": "", "token_id": "", "token_secret": "", "verify_tls": False,
                 "node": "", "interval_seconds": 10},
+    # Programs that can be started from the "Apps" page (only from this file: the API refers to them by id)
+    "apps": APPS,
     # "requires: pc" = this page needs the Windows companion; when the PC is off the hub switches to the next page.
     "pages": [
         {"id": "pc", "title": "PC", "requires": "pc", "tiles": PC_TILES},
         {"id": "proxmox", "title": "Proxmox", "tiles": PVE_TILES},
+        build_apps_page(APPS),
     ],
 }
+DEFAULTS["pages"] = [p for p in DEFAULTS["pages"] if p]
 
 
 def _flatten(cfg: dict) -> None:
@@ -126,6 +153,10 @@ def load_config(path: str | Path | None) -> dict:
             data["pages"] = [{"id": "pc", "title": "PC", "requires": "pc", "tiles": data["tiles"]}]
         data.pop("tiles", None)
         merged = _merge(cfg, data)
+        if "pages" not in data:  # default pages: rebuild the Apps page from the (possibly customised) apps list
+            pages = [p for p in merged["pages"] if p["id"] != "apps"]
+            apps_page = build_apps_page(merged.get("apps", []))
+            merged["pages"] = pages + ([apps_page] if apps_page else [])
         if not _pages_valid(merged["pages"]):
             log.error("Invalid 'pages' in %s - using default pages", p)
             merged["pages"] = copy.deepcopy(DEFAULTS["pages"])

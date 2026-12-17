@@ -95,10 +95,10 @@ def test_kiosk_service_uses_the_blank_cursor_theme():
 
 def test_default_pages_have_pc_and_proxmox():
     ids = [p["id"] for p in DEFAULTS["pages"]]
-    assert ids == ["pc", "proxmox"]
+    assert ids == ["pc", "proxmox", "apps"]
     assert DEFAULTS["pages"][0]["requires"] == "pc" and "requires" not in DEFAULTS["pages"][1]
     all_ids = [t["id"] for t in DEFAULTS["tiles"]]
-    assert len(all_ids) == len(set(all_ids)) == 16
+    assert len(all_ids) == len(set(all_ids)) == 17  # 8 PC + 8 Proxmox + 1 app
 
 
 def test_old_flat_tiles_config_becomes_one_page(tmp_path):
@@ -112,7 +112,7 @@ def test_old_flat_tiles_config_becomes_one_page(tmp_path):
 def test_duplicate_tile_ids_fall_back_to_default_pages(tmp_path):
     p = tmp_path / "config.yaml"
     p.write_text("pages:\n  - {id: x, title: X, tiles: [{id: a}, {id: a}]}\n", encoding="utf-8")
-    assert [pg["id"] for pg in load_config(p)["pages"]] == ["pc", "proxmox"]
+    assert [pg["id"] for pg in load_config(p)["pages"]] == ["pc", "proxmox", "apps"]
 
 
 def test_tile_order_is_saved_and_restored(tmp_path):

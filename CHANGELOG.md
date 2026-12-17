@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+- Neue Seite **Apps**: Kacheln zum Starten von Programmen im Vollbild auf dem Display, zuerst Denn's IPTV (arm64). Tippen startet, erneutes Tippen beendet.
+- Notausgang: Companion-Menü „App auf dem Pi-Display beenden“ und MQTT-Knopf „Apps beenden“ in Home Assistant.
+- Der Hub-Benutzer ist jetzt auch in der Gruppe `audio` (Ton für Apps).
+
 ## 0.6.5
 - Die tägliche Update-Prüfung läuft jetzt um 10:00 Uhr (vorher 04:30), damit ein Update nicht ein nachts ausgeschaltetes Display wieder einschaltet.
 

@@ -44,6 +44,7 @@ sealed class TrayApp : ApplicationContext
         menu.Items.Add(_updateItem);
         menu.Items.Add($"Nach Updates suchen (Version {UpdateService.Current})", null, async (_, _) => await CheckForUpdatesAsync(manual: true));
         menu.Items.Add("Hub-Update (Pi) prüfen …", null, async (_, _) => await HubUpdateAsync());
+        menu.Items.Add("App auf dem Pi-Display beenden", null, async (_, _) => await StopPiAppsAsync());
         if (!IsAdmin())
             menu.Items.Add("Mit Admin-Rechten neu starten (CPU-Temperatur)", null, (_, _) => RestartAsAdmin());
         menu.Items.Add(new ToolStripSeparator());
@@ -117,6 +118,15 @@ sealed class TrayApp : ApplicationContext
             MessageBox.Show("Das Update konnte nicht installiert werden. Die bisherige Version bleibt erhalten.\n\n" + e.Message,
                 "Denn's Hub Companion", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
+    }
+
+    /// <summary>Emergency exit: closes the app (e.g. IPTV) that covers the Pi dashboard.</summary>
+    async Task StopPiAppsAsync()
+    {
+        if (_client == null) { ShowSettings(); return; }
+        var err = await _client.StopAppsAsync();
+        SetStatus(err == null ? "App auf dem Pi beendet" : "Fehler: " + err);
+        if (err != null) MessageBox.Show("Die App konnte nicht beendet werden: " + err, "Denn's Hub Companion", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     /// <summary>Asks the Pi whether it has a newer hub version and, after a yes, tells it to install it.</summary>

@@ -89,6 +89,33 @@ proxmox:
 
 Kacheln: Server-CPU, -RAM, VMs & Container (mit Liste), Speicher (je Pool), Last, Netzwerk, Backup (letzter `vzdump`-Lauf, bei Fehler rot) und Laufzeit/Version. Alle 10 s aktualisiert; ist Proxmox nicht erreichbar, zeigen die Kacheln „Offline“ und der Hub läuft normal weiter.
 
+## Apps (z. B. Denn's IPTV)
+
+Neben „PC“ und „Proxmox“ gibt es die Seite **Apps** mit einer Kachel pro Programm. Ein Tipp startet die App im Vollbild über dem Dashboard; beendest du sie, ist das Dashboard wieder da. Tippst du die Kachel einer laufenden App noch einmal an, wird sie beendet.
+
+**Notausgang**, falls eine App den Bildschirm verdeckt und sich nicht schließen lässt: im Windows-Companion Tray-Menü „App auf dem Pi-Display beenden“, in Home Assistant der Knopf **„Apps beenden“** (kommt per MQTT-Discovery) oder `POST /api/apps/stop` (mit Token).
+
+Welche Programme es gibt, steht in `/etc/dennshub/config.yaml`. Über die Schnittstelle kann nur gestartet werden, was dort steht (nach Kennung), nie ein beliebiger Befehl:
+
+```yaml
+apps:
+  - id: iptv
+    title: "Denn's IPTV"
+    description: "Live-TV, Filme und Serien"
+    command: ["/opt/denns-iptv/denns_iptv"]
+    # env: {MEIN_WERT: "1"}   # optionale Umgebungsvariablen
+```
+
+**Denn's IPTV auf dem Pi (arm64):** Paket `denns-iptv-<Version>-linux-arm64.tar.gz` nach `/opt` entpacken und `libmpv2` installieren:
+
+```bash
+sudo apt install -y libmpv2
+sudo tar -xzf denns-iptv-<Version>-linux-arm64.tar.gz -C /opt
+ldd /opt/denns-iptv/denns_iptv | grep "not found"    # leer = alle Bibliotheken da
+```
+
+Hinweise: Auf dem Display gibt es keine Bildschirmtastatur; Zugangsdaten einer App also einmal mit angeschlossener USB-Tastatur eingeben. Läuft ein Hub-Neustart (z. B. durch ein Update), wird die App beendet. Das Protokoll einer App steht in `/var/lib/dennshub/app-<id>.log`.
+
 ## Home Assistant: Display ein-/ausschalten (MQTT)
 
 Der Hub meldet sich per **MQTT-Discovery** bei Home Assistant an und erscheint als Gerät „Denn's Hub“ mit dem Schalter **`switch.dennshub_display`**.

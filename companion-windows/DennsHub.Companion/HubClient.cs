@@ -52,6 +52,17 @@ public sealed class HubClient : IDisposable
         try { using var r = await _http.PostAsync($"{_baseUrl}/api/update/check", null); } catch { }
     }
 
+    /// <summary>Closes an app that is running on the Pi display (e.g. IPTV) so the dashboard is visible again.</summary>
+    public async Task<string?> StopAppsAsync()
+    {
+        try
+        {
+            using var r = await _http.PostAsync($"{_baseUrl}/api/apps/stop", null);
+            return r.IsSuccessStatusCode ? null : r.StatusCode == System.Net.HttpStatusCode.Forbidden ? "Token falsch" : $"Hub antwortet mit {(int)r.StatusCode}";
+        }
+        catch (Exception e) { return Describe(e); }
+    }
+
     /// <summary>Asks the Pi to install the available update. Returns null on success, otherwise an error message.</summary>
     public async Task<string?> RequestUpdateAsync()
     {

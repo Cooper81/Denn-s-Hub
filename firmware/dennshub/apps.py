@@ -1,0 +1,145 @@
+# Copyright (c) 2026 Cooper81 - MIT License
+"""Starts and stops apps (e.g. Denn's IPTV) on the touch display.
+
+An app is a program from config.yaml (which only root can edit). The API only ever refers to an app by its id, so nobody
+can start an arbitrary command over the network. The app opens fullscreen in the same cage session as the dashboard and
+the dashboard is visible again when the app exits.
+"""
+from __future__ import annotations
+
+import logging
+import os
+import shutil
+import signal
+import subprocess
+import time
+from pathlib import Path
+
+log = logging.getLogger("dennshub.apps")
+
+
+class AppError(Exception):
+    """User-readable problem; .code is the HTTP status to answer with."""
+
+    def __init__(self, message: str, code: int = 409):
+        super().__init__(message)
+        self.code = code
+
+
+def tile_id(app_id: str) -> str:
+    return f"app_{app_id}"
+
+
+class AppManager:
+    def __init__(self, cfg: dict, popen=subprocess.Popen):
+        self.apps = {a["id"]: a for a in cfg.get("apps", [])}
+        self._popen = popen
+        self._procs: dict[str, subprocess.Popen] = {}
+        self._last_exit: dict[str, tuple[int, float]] = {}
+        self._log_dir = Path(cfg.get("data_dir", "./data"))
+
+    # ---------- state ----------
+
+    @staticmethod
+    def _installed(app: dict) -> bool:
+        exe = app["command"][0]
+        return Path(exe).is_file() if os.path.isabs(exe) else shutil.which(exe) is not None
+
+    def running(self, app_id: str) -> bool:
+        proc = self._procs.get(app_id)
+        if proc is None:
+            return False
+        code = proc.poll()
+        if code is None:
+            return True
+        self._procs.pop(app_id, None)
+        self._last_exit[app_id] = (code, time.time())  # remembered so a crash can be shown on the tile
+        return False
+
+    def any_running(self) -> str | None:
+        return next((a for a in self.apps if self.running(a)), None)
+
+    def log_path(self, app_id: str) -> Path:
+        return self._log_dir / f"app-{app_id}.log"
+
+    def payload(self, app_id: str) -> dict:
+        """The tile for the Apps page."""
+        app = self.apps[app_id]
+        desc = app.get("description", "")
+        if self.running(app_id):
+            return dict(value=1, unit="", percent=None, text="Läuft", sub="Tippen zum Beenden", level="ok", details=[
+                {"label": "Status", "value": "läuft"}, {"label": "Beenden", "value": "Kachel antippen oder Home Assistant"}])
+        code, when = self._last_exit.get(app_id, (0, 0.0))
+        if code != 0 and time.time() - when < 90:
+            return dict(value=0, unit="", percent=None, text="Abgestürzt", sub=f"Beendet mit Code {code}", level="crit", details=[
+                {"label": "Beendet mit Code", "value": str(code)}, {"label": "Protokoll", "value": str(self.log_path(app_id))}])
+        if not self._installed(app):
+            return dict(value=0, unit="", percent=None, text="Nicht installiert", sub=app.get("hint", "Siehe Anleitung"), level="warn",
+                        details=[{"label": "Programm", "value": app["command"][0]}, {"label": "Hinweis", "value": app.get("hint", "Siehe Anleitung")}])
+        return dict(value=0, unit="", percent=None, text="Starten", sub=desc or "Antippen zum Starten", level="ok", details=[
+            {"label": "Programm", "value": app["command"][0]}])
+
+    # ---------- actions ----------
+
+    def launch(self, app_id: str) -> None:
+        app = self.apps.get(app_id)
+        if app is None:
+            raise AppError(f"Unbekannte App: {app_id}", 404)
+        other = self.any_running()
+        if other:
+            raise AppError("Es läuft schon eine App – erst beenden" if other != app_id else "Die App läuft bereits")
+        if not self._installed(app):
+            raise AppError(f"{app.get('title', app_id)} ist nicht installiert ({app['command'][0]})")
+
+        env = dict(os.environ)
+        uid = os.getuid() if hasattr(os, "getuid") else 1000
+        env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{uid}")  # the kiosk session of the same user
+        env.setdefault("WAYLAND_DISPLAY", "wayland-0")
+        env.setdefault("HOME", str(self._log_dir))
+        env["GDK_BACKEND"] = "wayland"
+        env.update({str(k): str(v) for k, v in app.get("env", {}).items()})
+        exe = app["command"][0]
+        cwd = str(Path(exe).parent) if os.path.isabs(exe) else None
+        try:
+            self._log_dir.mkdir(parents=True, exist_ok=True)
+            logfile = open(self.log_path(app_id), "wb")
+        except OSError:
+            logfile = subprocess.DEVNULL
+        try:
+            self._procs[app_id] = self._popen(app["command"], cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=logfile,
+                                              stderr=subprocess.STDOUT, start_new_session=(os.name == "posix"))
+        except OSError as exc:
+            raise AppError(f"Start fehlgeschlagen: {exc.strerror or exc}", 500)
+        self._last_exit.pop(app_id, None)
+        log.info("App %s gestartet (pid %s)", app_id, self._procs[app_id].pid)
+
+    def stop(self, app_id: str | None = None) -> list[str]:
+        """Stops one app or (no id) all running apps. Returns the ids that were stopped."""
+        stopped = []
+        for aid in ([app_id] if app_id else list(self.apps)):
+            proc = self._procs.get(aid)
+            if proc is None or proc.poll() is not None:
+                continue
+            self._signal(proc, signal.SIGTERM)
+            try:
+                proc.wait(timeout=4)
+            except subprocess.TimeoutExpired:
+                self._signal(proc, getattr(signal, "SIGKILL", signal.SIGTERM))
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    log.error("App %s reagiert nicht auf Beenden", aid)
+            self._procs.pop(aid, None)
+            self._last_exit.pop(aid, None)  # stopped on purpose, not a crash
+            stopped.append(aid)
+        return stopped
+
+    @staticmethod
+    def _signal(proc, sig) -> None:
+        try:
+            if os.name == "posix":
+                os.killpg(proc.pid, sig)  # the whole group: Flutter apps may start helper processes
+            else:
+                proc.terminate() if sig == signal.SIGTERM else proc.kill()
+        except (ProcessLookupError, PermissionError, OSError):
+            pass

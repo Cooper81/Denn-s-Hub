@@ -236,6 +236,7 @@ def install(root: Path, new_version: str, app_dir: Path = APP_DIR, run: Callable
         _swap_in(root / "scripts", app_dir / "scripts")
         for sh in (app_dir / "scripts").glob("*.sh"):
             sh.chmod(0o755)
+        run(["usermod", "-aG", "video,input,render,audio", "dennshub"])  # apps need sound; harmless if already a member
         deps(app_dir / "firmware" / "requirements.txt")
         changed = False
         for unit in (root / "packaging" / "systemd").glob("*"):
