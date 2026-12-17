@@ -62,6 +62,31 @@ def test_sub_line_is_passed_through():
     assert tiles["cpu"]["sub"] is None
 
 
+def test_invisible_cursor_theme_is_valid_xcursor():
+    """The kiosk hides cage's own mouse pointer with a transparent Xcursor theme (checked structurally here)."""
+    import struct
+    from pathlib import Path
+    theme = Path(__file__).resolve().parents[2] / "scripts" / "cursors" / "dennshub-blank"
+    assert (theme / "index.theme").is_file()
+    for name in ("left_ptr", "default", "text", "pointer"):
+        data = (theme / "cursors" / name).read_bytes()
+        assert data[:4] == b"Xcur"
+        header, version, ntoc = struct.unpack_from("<III", data, 4)
+        assert (header, ntoc) == (16, 1)
+        ctype, nominal, pos = struct.unpack_from("<III", data, 16)
+        assert ctype == 0xFFFD0002
+        chdr, ctype2, _, _, w, h = struct.unpack_from("<IIIIII", data, pos)
+        assert (chdr, ctype2) == (36, 0xFFFD0002) and (w, h) == (24, 24)
+        pixels = data[pos + 36:]
+        assert len(pixels) == w * h * 4 and not any(pixels)  # every pixel fully transparent
+
+
+def test_kiosk_service_uses_the_blank_cursor_theme():
+    from pathlib import Path
+    unit = (Path(__file__).resolve().parents[2] / "packaging" / "systemd" / "dennshub-kiosk.service").read_text()
+    assert "XCURSOR_THEME=dennshub-blank" in unit and "/opt/dennshub/scripts/cursors" in unit
+
+
 def test_default_pages_have_pc_and_proxmox():
     ids = [p["id"] for p in DEFAULTS["pages"]]
     assert ids == ["pc", "proxmox"]

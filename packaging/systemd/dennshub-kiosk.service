@@ -20,6 +20,10 @@ StandardError=journal
 UtmpIdentifier=tty1
 UtmpMode=user
 Environment=WLR_LIBINPUT_NO_DEVICES=1
+# Invisible mouse pointer (cage draws its own pointer before the browser can hide it). To see the pointer again,
+# delete the next two lines or run: sudo systemctl edit dennshub-kiosk  and set XCURSOR_THEME=default
+Environment=XCURSOR_THEME=dennshub-blank
+Environment=XCURSOR_PATH=/opt/dennshub/scripts/cursors:/usr/share/icons
 ExecStart=/usr/bin/cage -s -- /opt/dennshub/scripts/kiosk.sh
 Restart=always
 RestartSec=5
