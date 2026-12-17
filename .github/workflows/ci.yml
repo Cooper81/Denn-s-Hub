@@ -1,0 +1,41 @@
+# Copyright (c) 2026 Cooper81 - MIT License
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  hub:
+    name: Hub (Python tests, shell syntax)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11" # the Python of Raspberry Pi OS Bookworm
+      - name: Install
+        run: pip install -r firmware/requirements.txt pytest httpx
+      - name: Tests
+        working-directory: firmware
+        run: python -m pytest -q
+      - name: Shell scripts parse
+        run: for f in install.sh uninstall.sh scripts/*.sh; do bash -n "$f"; done
+
+  companion:
+    name: Companion (build, self test)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build
+        run: dotnet build companion-windows/DennsHub.Companion -c Release -o out
+      - name: Self test
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath out/DennsHubCompanion.exe -ArgumentList "--selftest" -Wait -PassThru -RedirectStandardOutput self.txt
+          Get-Content self.txt
+          if ($p.ExitCode -ne 0) { exit 1 }

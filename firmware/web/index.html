@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- Copyright (c) 2026 Cooper81 - MIT License -->
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Denn's Hub</title>
+  <link rel="icon" href="assets/logo.webp">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="bg"></canvas>
+  <header id="bar">
+    <div class="brand"><img id="logo" src="assets/logo.webp" alt="" onerror="this.style.display='none'"><span class="b1">DENN'S</span><span class="b2">HUB</span></div>
+    <nav id="tabs" aria-label="Seiten"></nav>
+    <button id="done" class="hidden">Fertig</button>
+    <div class="right">
+      <div id="conn" class="conn off"><i></i><span id="connText">verbinde…</span></div>
+      <div id="clock"><b id="time">--:--</b><span id="date"></span></div>
+    </div>
+  </header>
+
+  <main id="grid"></main>
+
+  <section id="detail" class="hidden" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-head">
+        <button id="back" aria-label="Zurück">‹ Zurück</button>
+        <h2 id="dTitle"></h2>
+        <span id="dStatus" class="pill"></span>
+      </div>
+      <div class="sheet-body">
+        <div class="big"><span id="dValue"></span></div>
+        <div class="chart"><svg id="dChart" viewBox="0 0 600 200" preserveAspectRatio="none"></svg><em id="dChartNote"></em></div>
+        <ul id="dList"></ul>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="hidden"></div>
+  <div id="blank" class="hidden" aria-hidden="true"></div>
+  <footer id="foot">© 2026 Cooper81 · <span id="ver"></span></footer>
+  <script src="app.js"></script>
+</body>
+</html>

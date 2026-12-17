@@ -1,0 +1,47 @@
+# Denn's Hub - example configuration (Copyright (c) 2026 Cooper81, MIT)
+# Installed to /etc/dennshub/config.yaml. Missing keys fall back to defaults;
+# a broken file never crashes the hub (defaults are used and an error is logged).
+
+mode: real            # real = live data | mock = demo data
+language: de
+port: 8080
+refresh_seconds: 2
+offline_after_seconds: 15   # tile shows "Offline" when no data arrived for this long
+
+display:              # Display-H 10.1": 1024x600, USB touch
+  width: 1024
+  height: 600
+
+auth:
+  token: ""           # set by install.sh; the Windows companion needs it to push PC data
+
+# Home Assistant via MQTT: the display appears in Home Assistant as a switch (MQTT discovery) and can be switched on/off.
+# After editing: sudo systemctl restart dennshub    Check: curl -s http://127.0.0.1:8080/api/health
+mqtt:
+  enabled: false
+  host: "192.168.1.20"                   # your MQTT broker
+  port: 1883
+  username: ""                           # leave empty if the broker needs no login
+  password: ""
+  discovery_prefix: homeassistant
+  base_topic: dennshub
+
+# What "display off" does: power = black screen + HDMI output off (wake via Home Assistant),
+#                          blank = black screen only (a touch wakes it). The backlight knob stays manual.
+screen:
+  off_mode: power
+
+# Proxmox VE page. Create a token: Datacenter > Permissions > API Tokens (keep "Privilege Separation" on), then give
+# role PVEAuditor on path "/" to the user AND to the token (Datacenter > Permissions > Add). Read-only.
+# After editing: sudo systemctl restart dennshub    Check: curl -s http://127.0.0.1:8080/api/health
+proxmox:
+  enabled: false
+  url: "https://192.168.1.10:8006"       # address of your Proxmox server
+  token_id: "DennsHUB@pam!dennshub"      # user@realm!tokenname
+  token_secret: ""                       # the secret shown once when the token was created
+  verify_tls: false                      # false = accept the self-signed certificate of Proxmox
+  node: ""                               # empty = first online node
+  interval_seconds: 10
+
+# Pages and tiles can be customised: title, colors (gradient), warn/crit thresholds (percent).
+# Remove the "tiles:" block to use the built-in set (Claude, CPU, RAM, disks, temp, GPU, network, Pi).

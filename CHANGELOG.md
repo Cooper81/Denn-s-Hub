@@ -1,0 +1,21 @@
+# Changelog
+
+## 0.6.0
+- Auto-Update für den Hub (Pi): tägliche Prüfung gegen GitHub-Releases, Prüfsumme (SHA-256), sicheres Entpacken, automatischer Rollback.
+- Auto-Update für den Windows-Companion (fragt vor jeder Installation), „Hub-Update (Pi)“ im Tray-Menü.
+- Homepage (GitHub Pages) und automatische Builds/Releases (GitHub Actions).
+
+## 0.5.0
+- Home Assistant per MQTT: Display ein-/ausschalten (MQTT-Discovery, Schalter `switch.dennshub_display`).
+
+## 0.4.0
+- Proxmox-Seite mit echten Daten über einen schreibgeschützten API-Token.
+
+## 0.3.0
+- Zwei Seiten (PC, Proxmox) mit Tabs und Wischen, Auto-Wechsel bei ausgeschaltetem PC, Kacheln per Finger verschieben.
+
+## 0.2.0
+- Claude-Nutzung (Schätzung aus lokalen Claude-Code-Logs): 5-Stunden-Session und Woche.
+
+## 0.1.0
+- Kachel-Oberfläche im Denn's-IPTV-Design, Pi-Kiosk-Installer, Windows-Companion.

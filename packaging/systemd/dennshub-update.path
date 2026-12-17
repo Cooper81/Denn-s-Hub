@@ -1,0 +1,11 @@
+# Copyright (c) 2026 Cooper81 - MIT License
+# The hub (no root) writes this file when "install update now" is requested; this unit then starts the root updater.
+[Unit]
+Description=Denn's Hub: update requested
+
+[Path]
+PathExists=/var/lib/dennshub/update.request
+Unit=dennshub-update.service
+
+[Install]
+WantedBy=multi-user.target

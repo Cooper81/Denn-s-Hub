@@ -1,0 +1,86 @@
+# Copyright (c) 2026 Cooper81 - MIT License
+# Push a tag like v0.6.1 to publish a release: Pi archive + Windows zip + SHA256SUMS.
+# The version in firmware/dennshub/__init__.py and in the .csproj must match the tag (checked below).
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  pi:
+    name: Pi archive
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version must match the tag
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          FOUND="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' firmware/dennshub/__init__.py)"
+          test "$FOUND" = "$VER" || { echo "Tag $VER != firmware version $FOUND"; exit 1; }
+      - name: Build archive
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          mkdir -p stage/dennshub
+          rsync -a --exclude=.git --exclude=.github --exclude=companion-windows --exclude=site \
+                --exclude=tests --exclude=__pycache__ --exclude=.pytest_cache ./ stage/dennshub/
+          chmod +x stage/dennshub/install.sh stage/dennshub/uninstall.sh stage/dennshub/scripts/*.sh
+          tar -czf "dennshub-${VER}-pi.tar.gz" -C stage dennshub
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pi
+          path: dennshub-*-pi.tar.gz
+
+  companion:
+    name: Windows companion
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Version must match the tag
+        shell: pwsh
+        run: |
+          $ver = $env:GITHUB_REF_NAME.TrimStart("v")
+          $found = ([xml](Get-Content companion-windows/DennsHub.Companion/DennsHub.Companion.csproj)).Project.PropertyGroup.Version | Where-Object { $_ }
+          if ($found -ne $ver) { Write-Error "Tag $ver != companion version $found"; exit 1 }
+      - name: Publish
+        shell: pwsh
+        run: |
+          $ver = $env:GITHUB_REF_NAME.TrimStart("v")
+          dotnet publish companion-windows/DennsHub.Companion -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o pub
+          Get-ChildItem pub -Exclude *.pdb | Compress-Archive -DestinationPath "DennsHubCompanion-$ver-win-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: companion
+          path: DennsHubCompanion-*-win-x64.zip
+
+  release:
+    name: Publish release
+    needs: [pi, companion]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+          merge-multiple: true
+      - name: Checksums and fixed-name copies
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          cd dl
+          cp "dennshub-${VER}-pi.tar.gz" dennshub-pi.tar.gz                       # stable link for "latest/download"
+          cp "DennsHubCompanion-${VER}-win-x64.zip" DennsHubCompanion-win-x64.zip
+          sha256sum *.tar.gz *.zip > SHA256SUMS
+          cat SHA256SUMS
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRE=""
+          case "$GITHUB_REF_NAME" in *-*) PRE="--prerelease";; esac
+          gh release create "$GITHUB_REF_NAME" dl/* --repo "$GITHUB_REPOSITORY" \
+            --title "Denn's Hub ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag $PRE

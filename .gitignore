@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+config.yaml
+data/
+bin/
+obj/
+*.tar.gz
+*.zip
+.env
+*.token

@@ -1,0 +1,14 @@
+# Copyright (c) 2026 Cooper81 - MIT License
+# Installs a newer Denn's Hub release from GitHub (with checksum check and automatic rollback).
+# Started by dennshub-update.timer (daily) and dennshub-update.path (when you press "update now").
+[Unit]
+Description=Denn's Hub update
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/dennshub/firmware
+ExecStart=/opt/dennshub/venv/bin/python -m dennshub.updater --apply
+TimeoutStartSec=900

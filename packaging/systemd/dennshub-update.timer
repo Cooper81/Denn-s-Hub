@@ -1,0 +1,11 @@
+# Copyright (c) 2026 Cooper81 - MIT License
+[Unit]
+Description=Daily check for Denn's Hub updates
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

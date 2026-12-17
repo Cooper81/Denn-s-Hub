@@ -1,0 +1,21 @@
+# Copyright (c) 2026 Cooper81 - MIT License
+[Unit]
+Description=Denn's Hub backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=dennshub
+Group=dennshub
+WorkingDirectory=/opt/dennshub/firmware
+ExecStart=/opt/dennshub/venv/bin/python -m dennshub -c /etc/dennshub/config.yaml
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+# not ProtectHome=true: it would hide /run/user, which the display control needs (wlr-randr talks to the kiosk session)
+ProtectHome=no
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

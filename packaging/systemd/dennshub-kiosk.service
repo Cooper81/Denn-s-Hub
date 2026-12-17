@@ -1,0 +1,28 @@
+# Copyright (c) 2026 Cooper81 - MIT License
+# Fullscreen touch kiosk: cage (Wayland kiosk compositor) runs Chromium on tty1.
+[Unit]
+Description=Denn's Hub touch display (cage + Chromium)
+After=systemd-user-sessions.service plymouth-quit-wait.service dennshub.service
+Wants=dennshub.service
+Conflicts=getty@tty1.service
+After=getty@tty1.service
+
+[Service]
+User=dennshub
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+Environment=WLR_LIBINPUT_NO_DEVICES=1
+ExecStart=/usr/bin/cage -s -- /opt/dennshub/scripts/kiosk.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical.target

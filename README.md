@@ -1,0 +1,152 @@
+# Denn's Hub
+
+[![CI](https://github.com/Cooper81/Denn-s-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/Cooper81/Denn-s-Hub/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Cooper81/Denn-s-Hub)](https://github.com/Cooper81/Denn-s-Hub/releases/latest)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue.svg)](LICENSE)
+
+Touch-Dashboard für den Raspberry Pi: PC-Werte (CPU, RAM, Festplatten, Temperatur, GPU, Netzwerk), Claude-Nutzung, Proxmox-Server und Pi-Status als Kacheln. Tippen auf eine Kachel öffnet die Detailansicht mit Verlauf. Zwei Seiten zum Wischen, Display per Home Assistant schaltbar, Auto-Update.
+
+**Homepage:** https://cooper81.github.io/Denn-s-Hub/
+
+> Status: **Beta** – läuft auf Raspberry Pi 4 mit Display-H 10,1".
+
+## Hardware
+
+- Raspberry Pi 4 Model B, Raspberry Pi OS Bookworm (64-bit)
+- 10,1" LCD „Display-H“, 1024×600, USB-Touch (Helligkeit am Drehrad des Displays)
+
+## Installation auf dem Pi
+
+Voraussetzung: Raspberry Pi OS Lite (64-Bit), per SSH erreichbar. Dann auf dem Pi:
+
+```bash
+curl -fsSL -o dennshub-pi.tar.gz https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/dennshub-pi.tar.gz
+tar -xzf dennshub-pi.tar.gz && cd dennshub
+sudo bash ./install.sh         # Backend + Touch-Kiosk
+sudo reboot
+```
+
+Nur Backend (ohne Kiosk): `sudo bash ./install.sh --no-kiosk`. Entfernen: `sudo bash ./uninstall.sh` (`--purge` löscht auch die Konfiguration). Der Installer ist wiederholbar und behält deine Konfiguration.
+
+## Updates
+
+- **Pi:** Der Hub prüft alle 6 Stunden, ob auf GitHub eine neuere Version vorliegt, und zeigt dann „Update … verfügbar“ in der Fußzeile. Ein Zeitgeber (`dennshub-update.timer`, täglich um 04:30) installiert sie automatisch: Download, **SHA-256-Prüfung** gegen `SHA256SUMS`, sicheres Entpacken, Sicherung der alten Version, Neustart, Gesundheitsprüfung – und bei einem Fehler **automatischer Rollback**. Das Ergebnis steht in `/var/lib/dennshub/update-status.json`.
+- **Sofort installieren:** Im Companion Tray-Menü „Hub-Update (Pi) prüfen …“ oder auf dem Pi `sudo systemctl start dennshub-update`.
+- **Einstellungen** in `/etc/dennshub/config.yaml`: `updates: {enabled: true, channel: stable, auto_install: true}` (`channel: beta` für Vorabversionen, `auto_install: false` = nur Hinweis, Installation auf Anfrage).
+- **Windows-Companion:** Prüft beim Start und täglich auf GitHub und **fragt vor jeder Installation**. Tray-Menü „Nach Updates suchen“.
+
+Releases erscheinen unter [Releases](https://github.com/Cooper81/Denn-s-Hub/releases) mit Pi-Archiv, Companion-ZIP und `SHA256SUMS`.
+
+## Entwicklung und Release
+
+Tests: `cd firmware && python -m pytest`. Ein Release entsteht, wenn ein Tag `vX.Y.Z` gepusht wird (die Version in `firmware/dennshub/__init__.py` und in der `.csproj` muss zum Tag passen); GitHub Actions baut dann Pi-Archiv und Companion und veröffentlicht sie samt Prüfsummen. Die Homepage liegt in `site/` und wird per GitHub Pages veröffentlicht.
+
+Getestet auf: Raspberry Pi 4 Model B, Raspberry Pi OS Lite 64-bit, Display-H 10,1" (1024×600, USB-Touch).
+
+Der Installer legt `/etc/dennshub/config.yaml` an und zeigt einmalig das Kopplungs-Token für den Windows-Companion.
+Bildschirm drehen: `DENNSHUB_ROTATION` in `/etc/dennshub/kiosk.env` (`normal`, `90`, `180`, `270`).
+
+Logs: `journalctl -u dennshub -f` und `journalctl -u dennshub-kiosk -f`.
+
+## Windows-Companion
+
+Tray-Programm, das CPU, RAM, Festplatten, Temperatur, GPU und Netzwerk des PCs an den Hub schickt (`companion-windows/`, .NET 8, Sensoren über LibreHardwareMonitor).
+
+1. ZIP entpacken, `DennsHubCompanion.exe` starten (benötigt die .NET-8-Desktop-Runtime).
+2. Im Einstellungsfenster Adresse des Hubs (z. B. `http://DennsHub.local:8080`) und das Kopplungs-Token vom Pi eintragen, **Verbindung testen**, **Speichern**.
+3. Das Token wird per Windows-DPAPI verschlüsselt in `%APPDATA%\DennsHub\companion.json` gespeichert.
+4. CPU-Temperatur und -Takt liefert Windows nur mit Admin-Rechten: Tray-Menü → „Mit Admin-Rechten neu starten“.
+
+Bauen: `dotnet publish companion-windows/DennsHub.Companion -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true`
+Schnelltest ohne Fenster: `DennsHubCompanion.exe --once --url http://DennsHub.local:8080 --token <TOKEN>`
+
+## Seiten, Wischen und Kacheln verschieben
+
+- **Zwei Seiten:** „PC“ und „Proxmox“. Wechseln per Tipp auf den Tab oben oder durch **Wischen** nach links/rechts.
+- **Auto-Wechsel:** Ist der Windows-PC mehr als 20 s nicht erreichbar, zeigt der Hub automatisch die Proxmox-Seite (Seiten ohne `requires: pc`). Kommt der PC zurück, geht es zur PC-Seite zurück. Wechselst du selbst die Seite, bleibt sie stehen.
+- **Kacheln verschieben:** Kachel **lange drücken** (ca. 0,7 s), bis alle wackeln, dann mit dem Finger an die neue Stelle ziehen. **Fertig** oben beendet den Modus (sonst nach 60 s). Die Reihenfolge bleibt auch nach einem Neustart erhalten (`/var/lib/dennshub/layout.json`).
+- Verschieben geht nur direkt am Display; aus dem Netzwerk nur mit dem Token (`POST /api/layout`).
+- Die Proxmox-Kacheln zeigen Demo-Daten, bis die Proxmox-Anbindung (unten) eingerichtet ist.
+
+## Proxmox-Anbindung
+
+Der Hub liest die Proxmox-API mit einem **schreibgeschützten Token** (nur Ansehen, nichts ändern):
+
+1. In Proxmox: *Datacenter → Permissions → API Tokens → Add*, Benutzer z. B. `DennsHUB@pam`, Token-ID `dennshub`, „Privilege Separation“ an. Das **Secret wird nur einmal angezeigt**.
+2. *Datacenter → Permissions → Add*: Rolle **PVEAuditor** auf Pfad `/` (Propagate an) für den **Benutzer** und für den **API-Token**.
+3. Auf dem Pi in `/etc/dennshub/config.yaml` ergänzen (Secret nur dort eintragen, nie in Git oder Chat):
+
+```yaml
+proxmox:
+  enabled: true
+  url: "https://192.168.1.10:8006"
+  token_id: "DennsHUB@pam!dennshub"
+  token_secret: "HIER-DAS-SECRET"
+  verify_tls: false      # false = selbstsigniertes Proxmox-Zertifikat akzeptieren
+```
+
+4. `sudo systemctl restart dennshub`, dann prüfen: `curl -s http://127.0.0.1:8080/api/health` – bei `"proxmox":{"ok":true...}` läuft es; sonst steht in `error` eine verständliche Meldung (z. B. „Token abgelehnt“, „Keine Berechtigung“, „nicht erreichbar“).
+
+Kacheln: Server-CPU, -RAM, VMs & Container (mit Liste), Speicher (je Pool), Last, Netzwerk, Backup (letzter `vzdump`-Lauf, bei Fehler rot) und Laufzeit/Version. Alle 10 s aktualisiert; ist Proxmox nicht erreichbar, zeigen die Kacheln „Offline“ und der Hub läuft normal weiter.
+
+## Home Assistant: Display ein-/ausschalten (MQTT)
+
+Der Hub meldet sich per **MQTT-Discovery** bei Home Assistant an und erscheint als Gerät „Denn's Hub“ mit dem Schalter **`switch.dennshub_display`**.
+
+1. Home Assistant braucht die **MQTT-Integration** mit demselben Broker (Einstellungen → Geräte & Dienste → MQTT; Discovery ist standardmäßig an).
+2. Auf dem Pi in `/etc/dennshub/config.yaml` ergänzen (Zugangsdaten nur dort, nie in Git oder Chat):
+
+```yaml
+mqtt:
+  enabled: true
+  host: "192.168.1.20"
+  port: 1883
+  username: ""      # nur ausfüllen, wenn der Broker eine Anmeldung verlangt
+  password: ""
+```
+
+3. `sudo systemctl restart dennshub`, dann `curl -s http://127.0.0.1:8080/api/health`: bei `"mqtt":{"connected":true...}` läuft es, sonst steht in `error` der Grund.
+
+Themen: Befehl `dennshub/display/set` (`ON`/`OFF`), Zustand `dennshub/display/state`, Verfügbarkeit `dennshub/status`.
+
+**Was „aus“ bedeutet** (`screen.off_mode`): `power` (Standard) = schwarzes Bild und HDMI-Ausgang aus, Aufwecken nur per Home Assistant oder API; `blank` = nur schwarzes Bild, ein Tipp weckt auf. Die Hintergrundbeleuchtung des Panels lässt sich nicht per Software schalten (Drehrad am Display). Zeigt das Panel bei abgeschaltetem HDMI-Signal „Kein Signal“ mit Licht, nimm `off_mode: blank`.
+
+API (aus dem Netzwerk mit Token): `POST /api/display` mit `{"on": false}`.
+
+## Claude-Nutzung (Schätzung)
+
+Der Companion liest die lokalen Claude-Code-Logs (`~/.claude/projects/**/*.jsonl`, auch `CLAUDE_CONFIG_DIR`) und zeigt auf der Claude-Kachel:
+
+- **Session (5 h):** Fenster nach der Regel von `ccusage` (Start mit der ersten Nachricht, abgerundet auf die volle Stunde, Dauer 5 h) inkl. Reset-Zeit.
+- **Woche:** die letzten 7 Tage, dazu Heute, Monat und Aufteilung nach Opus/Sonnet/Haiku.
+- **Prozent** beziehen sich auf dein Limit: im Einstellungsfenster eintragen (Mio Tokens) oder `0` = automatisch (dein bisher höchster Verbrauch; bei weniger als 14 Tagen Verlauf noch ungenau).
+
+Gezählt werden Input + Output + Cache-Aufbau; gelesener Cache wird separat ausgewiesen. **Das ist eine Schätzung:** Anthropic bietet keine öffentliche Schnittstelle für Abo-Limits, und Chats in der Claude-App oder im Browser stehen nicht in diesen Logs. Es werden keine Zugangsdaten und keine inoffiziellen Endpunkte benutzt.
+
+## Hub auf dem Pi aktualisieren
+
+Archiv auf den Pi kopieren, entpacken und den Installer erneut ausführen (er behält deine Konfiguration):
+
+```bash
+tar -xzf dennshub-0.2.0-pi.tar.gz && cd dennshub && sudo bash ./install.sh && sudo reboot
+```
+
+## Entwicklung am PC (Demo-Daten)
+
+```powershell
+cd firmware
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt pytest httpx
+.venv\Scripts\python -m dennshub --mock
+.venv\Scripts\python -m pytest
+```
+
+Dann `http://127.0.0.1:8080` öffnen. Mit `?kiosk=1` wird der Mauszeiger ausgeblendet (wie auf dem Pi).
+
+## Logo
+
+Das Logo liegt an genau einer Stelle: `firmware/web/assets/logo.webp`.
+
+## Lizenz
+
+MIT – © 2026 Cooper81

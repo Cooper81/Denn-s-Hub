@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!-- Copyright (c) 2026 Cooper81 - MIT License -->
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Denn's Hub – Touch-Dashboard für Raspberry Pi, PC und Proxmox</title>
+  <meta name="description" content="Denn's Hub zeigt PC-Werte, Claude-Nutzung und deinen Proxmox-Server als Kacheln auf einem Raspberry-Pi-Touchdisplay. Mit Home-Assistant-Anbindung und Auto-Update. Open Source.">
+  <link rel="icon" href="logo.webp">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#"><img src="logo.webp" alt="" width="40" height="40"><span><b>DENN'S</b> HUB</span></a>
+    <nav>
+      <a href="#bilder">Bilder</a>
+      <a href="#funktionen">Funktionen</a>
+      <a href="#download">Download</a>
+      <a href="#installation">Installation</a>
+      <a href="https://github.com/Cooper81/Denn-s-Hub">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-text">
+        <p class="tag">RASPBERRY PI · WINDOWS · PROXMOX</p>
+        <h1>Dein Dashboard für Pi, PC und <span class="grad">Proxmox</span>.</h1>
+        <p class="lead">Ein Touchdisplay zeigt dir auf einen Blick CPU, RAM, Festplatten, Temperaturen, deine Claude-Nutzung und den Zustand deines Proxmox-Servers. Tippen für Details, wischen für die nächste Seite, Display per Home Assistant ein- und ausschalten.</p>
+        <div class="cta">
+          <a class="btn primary" href="#download">Herunterladen</a>
+          <a class="btn" href="https://github.com/Cooper81/Denn-s-Hub">Quellcode</a>
+        </div>
+        <p class="ver" id="ver" hidden></p>
+      </div>
+      <img class="hero-logo" src="logo.webp" alt="Logo von Denn's Hub">
+    </section>
+
+    <section id="bilder">
+      <h2>So sieht es aus</h2>
+      <p class="muted">Bilder mit erfundenen Demo-Daten, aufgenommen im Browser bei 1024 × 600 Pixeln (Größe des Pi-Displays).</p>
+      <div class="shots">
+        <figure><a href="screenshots/pc.jpg"><img src="screenshots/pc.jpg" alt="PC-Seite mit Kacheln für Claude, CPU, RAM, Festplatten, Temperatur, GPU, Netzwerk und Pi" loading="lazy"></a><figcaption>PC-Seite</figcaption></figure>
+        <figure><a href="screenshots/proxmox.jpg"><img src="screenshots/proxmox.jpg" alt="Proxmox-Seite mit Kacheln für Server, VMs, Speicher, Last, Netzwerk und Backup" loading="lazy"></a><figcaption>Proxmox-Seite</figcaption></figure>
+        <figure><a href="screenshots/claude.jpg"><img src="screenshots/claude.jpg" alt="Detailansicht der Claude-Kachel mit Session, Woche und Verlauf" loading="lazy"></a><figcaption>Detailansicht (Claude)</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="funktionen">
+      <h2>Funktionen</h2>
+      <div class="cards">
+        <article><h3>Kacheln mit Details</h3><p>Jede Kachel zeigt den Wert, einen Statusbalken und färbt sich bei hoher Auslastung gelb oder rot. Ein Tipp öffnet Verlauf und alle Einzelwerte.</p></article>
+        <article><h3>Zwei Seiten</h3><p>Wische zwischen „PC“ und „Proxmox“. Ist dein PC aus, zeigt der Hub von selbst die Proxmox-Seite.</p></article>
+        <article><h3>Kacheln verschieben</h3><p>Lange drücken, bis alle wackeln, dann mit dem Finger an die neue Stelle ziehen. Die Anordnung bleibt gespeichert.</p></article>
+        <article><h3>Windows-Companion</h3><p>Ein kleines Tray-Programm sendet CPU, RAM, Laufwerke, GPU, Temperaturen und Netzwerk deines PCs an den Hub.</p></article>
+        <article><h3>Claude-Nutzung</h3><p>Schätzung aus den lokalen Claude-Code-Logs: 5-Stunden-Session, Woche, Aufteilung nach Modellen. Ohne Zugangsdaten und ohne inoffizielle Schnittstellen.</p></article>
+        <article><h3>Proxmox</h3><p>Server-Auslastung, VMs und Container, Speicher, Backups und Laufzeit über einen schreibgeschützten API-Token.</p></article>
+        <article><h3>Home Assistant</h3><p>Das Display erscheint per MQTT-Discovery als Schalter und lässt sich in Automationen ein- und ausschalten.</p></article>
+        <article><h3>Sicheres Auto-Update</h3><p>Updates kommen von GitHub, werden per Prüfsumme geprüft und bei Problemen automatisch zurückgerollt. Der Windows-Companion fragt vor jeder Installation.</p></article>
+        <article><h3>Offen und lokal</h3><p>MIT-Lizenz, keine Cloud, keine Tracker. Alle Daten bleiben in deinem Netzwerk.</p></article>
+      </div>
+    </section>
+
+    <section id="download">
+      <h2>Download</h2>
+      <div class="cards two">
+        <article>
+          <h3>Hub für den Raspberry Pi</h3>
+          <p>Firmware mit Installer für Raspberry Pi OS Lite (64-Bit). Getestet auf Raspberry Pi 4 mit einem 10,1"-Display (1024 × 600).</p>
+          <a class="btn primary" href="https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/dennshub-pi.tar.gz">dennshub-pi.tar.gz</a>
+        </article>
+        <article>
+          <h3>Companion für Windows</h3>
+          <p>Tray-Programm für Windows 10/11. Benötigt die <a href="https://dotnet.microsoft.com/download/dotnet/8.0">.NET-8-Desktop-Runtime</a>.</p>
+          <a class="btn primary" href="https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/DennsHubCompanion-win-x64.zip">DennsHubCompanion-win-x64.zip</a>
+        </article>
+      </div>
+      <p class="muted">Alle Versionen, Änderungen und Prüfsummen (<code>SHA256SUMS</code>) findest du unter <a href="https://github.com/Cooper81/Denn-s-Hub/releases">Releases</a>.</p>
+    </section>
+
+    <section id="installation">
+      <h2>Installation</h2>
+      <ol class="steps">
+        <li><b>Raspberry Pi OS Lite (64-Bit)</b> mit dem Raspberry Pi Imager auf die SD-Karte schreiben. Im Imager Hostname, Benutzer, WLAN und SSH einstellen.</li>
+        <li><b>Hub installieren</b> – per SSH auf dem Pi:
+<pre>curl -fsSL -o dennshub-pi.tar.gz https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/dennshub-pi.tar.gz
+tar -xzf dennshub-pi.tar.gz &amp;&amp; cd dennshub
+sudo bash ./install.sh
+sudo reboot</pre>
+          Der Installer zeigt am Ende ein <b>Kopplungs-Token</b> für den Windows-Companion. Danach startet das Dashboard im Vollbild auf dem Display.</li>
+        <li><b>Companion starten</b>: ZIP entpacken, <code>DennsHubCompanion.exe</code> starten, Adresse des Pi und Token eintragen, „Verbindung testen“, „Speichern“.</li>
+        <li><b>Optional:</b> Proxmox-Token und MQTT in <code>/etc/dennshub/config.yaml</code> eintragen. Beispiele stehen in der <a href="https://github.com/Cooper81/Denn-s-Hub#readme">Anleitung</a>.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 Cooper81 · <a href="https://github.com/Cooper81/Denn-s-Hub/blob/main/LICENSE">MIT-Lizenz</a> · <a href="https://github.com/Cooper81/Denn-s-Hub">GitHub</a></p>
+    <p class="small">Denn's Hub ist ein unabhängiges Hobbyprojekt. Claude ist eine Marke von Anthropic, Proxmox VE von Proxmox Server Solutions, Home Assistant vom Open Home Foundation, Raspberry Pi von Raspberry Pi Ltd. Es besteht keine Verbindung zu diesen Unternehmen.</p>
+  </footer>
+
+  <script>
+    // shows the newest version next to the buttons (optional; the page works without it)
+    fetch("https://api.github.com/repos/Cooper81/Denn-s-Hub/releases/latest")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d && d.tag_name) { const v = document.getElementById("ver"); v.textContent = "Aktuelle Version: " + d.tag_name; v.hidden = false; } })
+      .catch(() => {});
+  </script>
+</body>
+</html>
