@@ -43,14 +43,19 @@ PVE_TILES = [
 
 # Denn's IPTV stores logins with libsecret, which needs a Secret Service. Without a desktop there is none, so the app is
 # started inside its own short-lived D-Bus session with gnome-keyring (data lives in the hub user's home, so logins persist).
+# The program is looked up in $HOME/apps/iptv (installed from the editor) first, then in /opt/denns-iptv (manual install).
 IPTV_START = ("command -v gnome-keyring-daemon >/dev/null && echo '' | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1; "
-              "exec /opt/denns-iptv/denns_iptv")
+              'for d in "$HOME/apps/iptv" /opt/denns-iptv; do [ -x "$d/denns_iptv" ] && cd "$d" && exec "$d/denns_iptv"; done; '
+              "echo 'Denns IPTV ist nicht installiert' >&2; exit 127")
 APPS = [
     {"id": "iptv", "title": "Denn's IPTV", "icon": "tv", "colors": ["#22d3ee", "#ec4899"],
      "command": ["dbus-run-session", "--", "sh", "-c", IPTV_START],
-     "requires": ["/opt/denns-iptv/denns_iptv", "dbus-run-session", "gnome-keyring-daemon"],
+     "requires": ["dbus-run-session", "gnome-keyring-daemon"],
+     "requires_any": ["{data_dir}/apps/iptv/denns_iptv", "/opt/denns-iptv/denns_iptv"],  # at least one must exist
+     # "Install" in the editor downloads the newest arm64 release from GitHub (checked with the release's SHA256SUMS)
+     "install": {"github": "Cooper81/Denn-s-IPTV", "asset": "linux-arm64.tar.gz", "entry": "denns_iptv"},
      "env": {"DENNS_KIOSK": "1"},  # IPTV builds with kiosk mode: fullscreen, no title bar
-     "description": "Live-TV, Filme und Serien", "hint": "Siehe Anleitung (IPTV auf dem Pi)"},
+     "description": "Live-TV, Filme und Serien", "hint": "Im Editor: IPTV installieren (oder Anleitung im README)"},
 ]
 
 

@@ -125,6 +125,8 @@ public sealed class HubClient : IDisposable
 
     /// <summary>kind: web | binary. Web apps are done at once; programs install in the background (see GetInstallStatusAsync).</summary>
     public Task<(JsonNode? Body, string? Error)> InstallAppAsync(JsonObject spec) => SendAsync(HttpMethod.Post, "/api/apps/install", spec);
+    /// <summary>Installs or updates an app of the hub's config that has a release source (Denn's IPTV).</summary>
+    public Task<(JsonNode? Body, string? Error)> InstallSourceAsync(string appId) => SendAsync(HttpMethod.Post, $"/api/apps/{Uri.EscapeDataString(appId)}/install");
     public Task<(JsonNode? Body, string? Error)> GetInstallStatusAsync() => SendAsync(HttpMethod.Get, "/api/apps/install/status");
 
     /// <summary>action: restart-hub | reboot | poweroff</summary>

@@ -36,6 +36,7 @@ PKGS=(python3 python3-venv python3-pip rsync curl)
 if [[ $KIOSK -eq 1 ]]; then
   if apt-cache show chromium >/dev/null 2>&1; then PKGS+=(chromium); else PKGS+=(chromium-browser); fi
   PKGS+=(cage wlr-randr wlrctl)
+  PKGS+=(libmpv2 libsecret-1-0 gnome-keyring dbus)   # for Denn's IPTV (video, saved logins)
 fi
 apt-get install -y -qq --no-install-recommends "${PKGS[@]}"
 

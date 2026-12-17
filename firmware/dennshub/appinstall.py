@@ -206,6 +206,16 @@ def find_entry(root: Path, hint: str | None, app_id: str) -> tuple[Path, str]:
     raise InstallError("Mehrere Programme gefunden, bitte die Startdatei angeben: " + ", ".join(found[:5]))
 
 
+def parse_sums(text: str) -> dict[str, str]:
+    """`<sha256>  <file>` lines (sha256sum format) -> {file: sha256}."""
+    out = {}
+    for line in text.splitlines():
+        m = re.fullmatch(r"([0-9a-fA-F]{64})\s+\*?(.+?)\s*", line)
+        if m:
+            out[m.group(2)] = m.group(1).lower()
+    return out
+
+
 # ---------- registry (apps.json) ----------
 
 def registry_path(data_dir: Path) -> Path:
@@ -293,8 +303,8 @@ class Installer:
             raise InstallError("Es laeuft schon eine Installation")
         self._set(state="running", message=message, percent=0, app=None)
 
-    def finish(self, app_id: str) -> None:
-        self._set(state="done", message="Installiert", percent=100, app=app_id)
+    def finish(self, app_id: str, message: str = "Installiert") -> None:
+        self._set(state="done", message=message, percent=100, app=app_id)
 
     def fail(self, message: str) -> None:
         self._set(state="error", message=message, percent=None, app=None)
@@ -376,6 +386,39 @@ class Installer:
             if download and Path(download).exists():
                 Path(download).unlink(missing_ok=True)
             shutil.rmtree(stage, ignore_errors=True)
+
+    def install_from_release(self, app_id: str, repo: str, asset_suffix: str, entry: str | None) -> str:
+        """Blocking. Newest GitHub release of `repo`: downloads the asset ending in `asset_suffix`, checks it against the
+        release's SHA256SUMS file and installs it as `app_id`. Returns the release tag. The caller has called begin()."""
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo or ""):
+            raise InstallError("Ungueltiges Repository")
+        self._set(message="Suche die neueste Version …", percent=0)
+        try:
+            with self._client_factory() as client:
+                r = client.get(f"https://api.github.com/repos/{repo}/releases/latest", headers={"Accept": "application/vnd.github+json"})
+                if r.status_code == 404:
+                    raise InstallError("Keine veroeffentlichte Version gefunden")
+                if r.status_code >= 400:
+                    raise InstallError(f"GitHub antwortet mit {r.status_code}")
+                rel = r.json()
+                assets = {a.get("name", ""): a.get("browser_download_url", "") for a in rel.get("assets", [])}
+                name = next((n for n in assets if n.endswith(asset_suffix)), None)
+                if not name:
+                    raise InstallError(f"Die Version {rel.get('tag_name', '?')} enthaelt keine Datei „{asset_suffix}“")
+                sums_name = next((n for n in assets if n.upper().startswith("SHA256SUMS")), None)
+                sha = None
+                if sums_name:
+                    rs = client.get(validate_url(assets[sums_name]))
+                    if rs.status_code < 400:
+                        sha = parse_sums(rs.text).get(name)
+        except httpx.HTTPError as exc:
+            raise InstallError(f"GitHub nicht erreichbar ({type(exc).__name__})")
+        if not sha:
+            raise InstallError("Die Version hat keine Pruefsumme (SHA256SUMS) fuer diese Datei - Installation abgebrochen")
+        tag = str(rel.get("tag_name", "?"))
+        self._set(message=f"Lade {tag} herunter …")
+        self.install_binary(app_id, validate_url(assets[name]), sha, entry)
+        return tag
 
     def remove_files(self, rec: dict) -> None:
         for sub in ("apps", "webapps"):

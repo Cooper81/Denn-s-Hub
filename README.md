@@ -104,7 +104,7 @@ Oben im Editor siehst du eine **Live-Vorschau** des Dashboards: Kachel anklicken
 
 Im Editor: **App installieren …**. Zwei Arten:
 
-- **Web-App:** Eine Webseite (z. B. Home Assistant, Wetter, YouTube) wird als Kachel auf der Seite „Apps“ angelegt. Es wird nichts installiert; die Seite öffnet sich im eigenen Chromium-Fenster. Zum Beenden das **X oben rechts** antippen (Notausgang: Companion-Menü „App auf dem Pi-Display beenden“ oder der Home-Assistant-Knopf „Apps beenden“).
+- **Web-App:** Eine Webseite (z. B. Home Assistant, Wetter, YouTube) wird als Kachel auf der Seite „Apps“ angelegt. Es wird nichts installiert; die Seite öffnet sich im eigenen Chromium-Fenster. Zum Beenden **eine Ecke des Displays 3 Sekunden gedrückt halten** (siehe Notausgang unten).
 - **Linux-Programm (arm64):** Der Pi lädt die Datei von der URL (`.tar.gz`, `.tar.xz`, `.zip` oder ein einzelnes arm64-Programm wie ein AppImage), prüft sie und legt eine Kachel an. Gib wenn möglich die **SHA-256-Prüfsumme** an; der Pi verwirft die Datei, wenn sie nicht stimmt. Enthält ein Archiv mehrere Programme, nennst du die Startdatei.
 
 Sicherheit: Installierte Programme liegen im Datenordner des Hub-Benutzers (`/var/lib/dennshub/apps`) und laufen **ohne Admin-Rechte**. Der Pi prüft die Architektur (nur aarch64), entpackt Archive mit Pfad- und Linkprüfung und begrenzt die Größe (700 MB). Die Startzeile baut der Hub selbst; über die Schnittstelle kann man keine eigenen Befehle einschleusen. Installieren und Entfernen geht nur mit dem Token (nicht am Display), und Anfragen fremder Webseiten werden abgewiesen. Installiere nur Programme aus Quellen, denen du vertraust. Fehlende Programme (z. B. Bibliotheken) siehst du im Protokoll `/var/lib/dennshub/app-<id>.log`. Entfernen: Kachel im Editor wählen → „Entfernen“ (löscht auch die Dateien).
@@ -113,7 +113,7 @@ Sicherheit: Installierte Programme liegen im Datenordner des Hub-Benutzers (`/va
 
 Neben „PC“ und „Proxmox“ gibt es die Seite **Apps** mit einer Kachel pro Programm. Ein Tipp startet die App im Vollbild über dem Dashboard; beendest du sie, ist das Dashboard wieder da. Tippst du die Kachel einer laufenden App noch einmal an, wird sie beendet.
 
-**Notausgang**, falls eine App den Bildschirm verdeckt und sich nicht schließen lässt: im Windows-Companion Tray-Menü „App auf dem Pi-Display beenden“, in Home Assistant der Knopf **„Apps beenden“** (kommt per MQTT-Discovery) oder `POST /api/apps/stop` (mit Token).
+**Notausgang**, falls eine App den Bildschirm verdeckt und sich nicht schließen lässt: **eine Ecke des Touch-Displays 3 Sekunden gedrückt halten** (jede der vier Ecken, die App wird beendet und das Dashboard ist wieder da), im Windows-Companion Tray-Menü „App auf dem Pi-Display beenden“, in Home Assistant der Knopf **„Apps beenden“** (kommt per MQTT-Discovery) oder `POST /api/apps/stop` (mit Token).
 
 Welche Programme es gibt, steht in `/etc/dennshub/config.yaml`. Über die Schnittstelle kann nur gestartet werden, was dort steht (nach Kennung), nie ein beliebiger Befehl:
 
@@ -127,7 +127,9 @@ apps:
     # env: {MEIN_WERT: "1"}                    # optionale Umgebungsvariablen
 ```
 
-**Denn's IPTV auf dem Pi (arm64):** Paket `denns-iptv-<Version>-linux-arm64.tar.gz` nach `/opt` entpacken und `libmpv2` installieren:
+**Denn's IPTV auf dem Pi (arm64), automatisch:** Im Editor **IPTV installieren / aktualisieren**. Der Pi lädt die neueste Version von GitHub (`Cooper81/Denn-s-IPTV`), prüft sie mit der Prüfsumme der Version (`SHA256SUMS`) und installiert sie nach `/var/lib/dennshub/apps/iptv`. Die Systempakete (`libmpv2`, `libsecret-1-0`, `gnome-keyring`, `dbus`) bringen Installer und Updater mit. Eine Installation nach `/opt/denns-iptv` funktioniert weiter, die neuere im Datenordner hat Vorrang.
+
+**Von Hand:** Paket `denns-iptv-<Version>-linux-arm64.tar.gz` nach `/opt` entpacken und `libmpv2` installieren:
 
 ```bash
 sudo apt install -y libmpv2 libsecret-1-0 gnome-keyring dbus

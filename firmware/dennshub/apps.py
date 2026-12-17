@@ -51,12 +51,15 @@ class AppManager:
 
     # ---------- state ----------
 
-    @staticmethod
-    def _missing(app: dict) -> str | None:
+    def _missing(self, app: dict) -> str | None:
         """First required program that is not there. "requires" (a path/name or a list) defaults to the command itself;
-        it lets an app be started through a wrapper (e.g. with a keyring) and still be checked for its real files."""
-        req = app.get("requires") or app["command"][0]
-        for item in [req] if isinstance(req, str) else list(req):
+        it lets an app be started through a wrapper (e.g. with a keyring) and still be checked for its real files.
+        "requires_any" lists alternative places of the program ({data_dir} is replaced): one of them must exist."""
+        any_of = [str(i).replace("{data_dir}", str(self._log_dir)) for i in app.get("requires_any") or []]
+        if any_of and not any(Path(i).is_file() for i in any_of):
+            return any_of[0]
+        req = app.get("requires") or (None if any_of else app["command"][0])
+        for item in ([req] if isinstance(req, str) else list(req or [])):
             if not (Path(item).is_file() if os.path.isabs(item) else shutil.which(item) is not None):
                 return item
         return None

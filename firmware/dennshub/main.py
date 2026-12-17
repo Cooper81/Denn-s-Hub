@@ -28,6 +28,7 @@ from .mqtt_bridge import MqttBridge
 from .proxmox import ProxmoxError, ProxmoxSource, guest_tile
 from .sources import MockSources, PiSources
 from .store import TileError, TileStore
+from .touchexit import TouchExit
 
 log = logging.getLogger("dennshub")
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
@@ -217,6 +218,9 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         nonlocal bridge
         running_loop = asyncio.get_running_loop()
         tasks = [asyncio.create_task(loop())]
+        touch = TouchExit(lambda: apps.any_running() is not None,
+                          lambda: asyncio.run_coroutine_threadsafe(stop_apps(), running_loop), hold_seconds=3.0)
+        touch.start()  # hold a corner of the touch display for 3 s to close the running app
         if pve is not None:
             tasks.append(asyncio.create_task(pve_loop()))
         if ha is not None:
@@ -240,6 +244,7 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
                     mqtt_state["error"] = f"MQTT konnte nicht starten: {exc}"
                     log.error(mqtt_state["error"])
         yield
+        touch.stop()
         apps.stop()  # an app started from the hub must not outlive it
         for t in tasks:
             t.cancel()
@@ -443,6 +448,37 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         except AppError as exc:
             raise HTTPException(exc.code, str(exc))
         task = asyncio.create_task(run_install(rec, url, sha, (body.entry or "").strip() or None))
+        bg_tasks.add(task)
+        task.add_done_callback(bg_tasks.discard)
+        return JSONResponse({"id": app_id, "state": "running"}, status_code=202)
+
+    async def run_release_install(app_id: str, src: dict) -> None:
+        try:
+            tag = await asyncio.to_thread(installer.install_from_release, app_id, src.get("github", ""), src.get("asset", ""), src.get("entry"))
+            refresh_apps()
+            await broadcast()
+            installer.finish(app_id, f"Installiert ({tag})")
+            log.info("App %s aus Release %s installiert", app_id, tag)
+        except inst.InstallError as exc:
+            installer.fail(str(exc))
+        except Exception:
+            log.exception("App-Installation aus Release fehlgeschlagen")
+            installer.fail("Unerwarteter Fehler (siehe Log)")
+
+    @app.post("/api/apps/{app_id}/install", dependencies=[Depends(auth)])
+    async def post_app_release_install(app_id: str):
+        """Installs/updates an app of config.yaml that has an "install" source (GitHub release), e.g. Denn's IPTV."""
+        entry = apps.apps.get(app_id)
+        src = entry.get("install") if entry else None
+        if not isinstance(src, dict):
+            raise HTTPException(404, "Fuer diese App gibt es keine Installation")
+        if apps.running(app_id):
+            raise HTTPException(409, "Die App laeuft - bitte erst beenden")
+        try:
+            installer.begin("Starte …")
+        except inst.InstallError as exc:
+            raise HTTPException(409, str(exc))
+        task = asyncio.create_task(run_release_install(app_id, src))
         bg_tasks.add(task)
         task.add_done_callback(bg_tasks.discard)
         return JSONResponse({"id": app_id, "state": "running"}, status_code=202)

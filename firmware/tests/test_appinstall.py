@@ -239,3 +239,90 @@ def test_installed_app_cannot_take_the_id_of_a_config_app(tmp_path):
     with make_client(tmp_path, {}) as c:
         r = c.post("/api/apps/install", headers=AUTH, json={"kind": "web", "title": "Denn's IPTV", "url": "https://a.b"})
         assert r.status_code == 201 and r.json()["id"] != "iptv"
+
+
+# ---------- apps with a GitHub release source (Denn's IPTV) ----------
+
+IPTV_TAR = tar_bytes({"denns-iptv/denns_iptv": (elf(), 0o755), "denns-iptv/lib/libapp.so": (elf(), 0o755), "denns-iptv/data/x.dat": (b"d", 0o644)})
+IPTV_API = "https://api.github.com/repos/Cooper81/Denn-s-IPTV/releases/latest"
+IPTV_URL = "https://github.com/Cooper81/Denn-s-IPTV/releases/download/v1.5.0/denns-iptv-1.5.0-linux-arm64.tar.gz"
+SUMS_URL = "https://github.com/Cooper81/Denn-s-IPTV/releases/download/v1.5.0/SHA256SUMS.txt"
+
+
+def release_json(with_sums=True, with_asset=True):
+    assets = []
+    if with_asset:
+        assets.append({"name": "denns-iptv-1.5.0-linux-arm64.tar.gz", "browser_download_url": IPTV_URL})
+        assets.append({"name": "denns-iptv-1.5.0-linux-x86_64.AppImage", "browser_download_url": "https://x.y/z"})
+    if with_sums:
+        assets.append({"name": "SHA256SUMS.txt", "browser_download_url": SUMS_URL})
+    return {"tag_name": "v1.5.0", "assets": assets}
+
+
+def iptv_served(sha=None, **kw):
+    import json
+    sha = sha or hashlib.sha256(IPTV_TAR).hexdigest()
+    return {IPTV_API: json.dumps(release_json(**kw)).encode(), IPTV_URL: IPTV_TAR,
+            SUMS_URL: f"{sha}  denns-iptv-1.5.0-linux-arm64.tar.gz\n{'0' * 64}  other.apk\n".encode()}
+
+
+def test_parse_sums_accepts_sha256sum_formats():
+    h = "a" * 64
+    assert inst.parse_sums(f"{h}  file.tar.gz\n{h.upper()} *star.bin\nnonsense\n") == {"file.tar.gz": h, "star.bin": h}
+
+
+def test_iptv_installs_from_the_newest_release_with_checksum(tmp_path):
+    with make_client(tmp_path, iptv_served()) as c:
+        assert c.post("/api/apps/iptv/install", headers=AUTH).status_code == 202
+        st = wait_done(c)
+        assert st["state"] == "done" and "v1.5.0" in st["message"]
+        assert (tmp_path / "apps" / "iptv" / "denns_iptv").is_file()
+        assert (tmp_path / "apps" / "iptv" / "lib" / "libapp.so").is_file()
+        tile = next(t for t in c.get("/api/tiles").json()["tiles"] if t["id"] == "app_iptv")
+        assert tile["text"] in ("Starten", "Nicht installiert")  # keyring tools may be missing on the build machine
+        assert tile["sub"] != "Fehlt: denns_iptv"
+
+
+def test_iptv_install_refuses_a_wrong_or_missing_checksum(tmp_path):
+    with make_client(tmp_path, iptv_served(sha="1" * 64)) as c:
+        c.post("/api/apps/iptv/install", headers=AUTH)
+        assert "Pruefsumme" in wait_done(c)["message"]
+        assert not (tmp_path / "apps" / "iptv").exists()
+    with make_client(tmp_path, iptv_served(with_sums=False)) as c:
+        c.post("/api/apps/iptv/install", headers=AUTH)
+        st = wait_done(c)
+        assert st["state"] == "error" and "SHA256SUMS" in st["message"]
+
+
+def test_iptv_install_reports_a_release_without_the_arm64_file(tmp_path):
+    with make_client(tmp_path, iptv_served(with_asset=False)) as c:
+        c.post("/api/apps/iptv/install", headers=AUTH)
+        assert "linux-arm64.tar.gz" in wait_done(c)["message"]
+
+
+def test_release_install_needs_token_and_only_works_for_apps_with_a_source(tmp_path):
+    with make_client(tmp_path, iptv_served()) as c:
+        assert c.post("/api/apps/iptv/install").status_code == 401
+        assert c.post("/api/apps/nope/install", headers=AUTH).status_code == 404
+        c.post("/api/apps/install", headers=AUTH, json={"kind": "web", "title": "Web", "url": "https://a.b"})
+        assert c.post("/api/apps/web/install", headers=AUTH).status_code == 404  # no "install" source
+
+
+def test_update_replaces_the_old_version(tmp_path):
+    with make_client(tmp_path, iptv_served()) as c:
+        c.post("/api/apps/iptv/install", headers=AUTH); wait_done(c)
+        (tmp_path / "apps" / "iptv" / "stale.txt").write_text("old")
+        c.post("/api/apps/iptv/install", headers=AUTH)
+        assert wait_done(c)["state"] == "done"
+        assert not (tmp_path / "apps" / "iptv" / "stale.txt").exists()
+        assert not (tmp_path / "apps" / "iptv.old").exists()
+
+
+def test_missing_program_is_found_in_either_place(tmp_path):
+    from dennshub.apps import AppManager
+    cfg = copy.deepcopy(DEFAULTS); cfg["data_dir"] = str(tmp_path / "d")
+    m = AppManager(cfg)
+    assert m._missing({**m.apps["iptv"], "requires": []}) is not None
+    (tmp_path / "d" / "apps" / "iptv").mkdir(parents=True)
+    (tmp_path / "d" / "apps" / "iptv" / "denns_iptv").write_bytes(elf())
+    assert m._missing({**m.apps["iptv"], "requires": []}) is None

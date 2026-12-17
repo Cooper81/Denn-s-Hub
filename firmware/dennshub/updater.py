@@ -33,6 +33,8 @@ log = logging.getLogger("dennshub.updater")
 
 API = "https://api.github.com"
 APP_DIR = Path("/opt/dennshub")
+# system packages Denn's IPTV needs on the Pi (video, saved logins without a desktop)
+IPTV_PACKAGES = ("libmpv2", "libsecret-1-0", "gnome-keyring", "dbus")
 STATE_DIR = Path("/var/lib/dennshub")
 CONFIG_FILE = Path("/etc/dennshub/config.yaml")
 MAX_DOWNLOAD = 64 * 1024 * 1024
@@ -239,6 +241,10 @@ def install(root: Path, new_version: str, app_dir: Path = APP_DIR, run: Callable
         run(["usermod", "-aG", "video,input,render,audio", "dennshub"])  # apps need sound; harmless if already a member
         if (systemd_dir / "dennshub-kiosk.service").exists() and shutil.which("wlrctl") is None:
             run(["apt-get", "install", "-y", "-qq", "wlrctl"])  # hides the mouse pointer in the kiosk; best effort
+        if (systemd_dir / "dennshub-kiosk.service").exists():
+            lacking = [p for p in IPTV_PACKAGES if run(["dpkg", "-s", p]) != 0]
+            if lacking:
+                run(["apt-get", "install", "-y", "-qq", *lacking])  # best effort: only needed for the IPTV app
         if (systemd_dir / "dennshub-kiosk.service").exists() and (app_dir / "scripts" / "setup-audio.sh").exists():
             run(["bash", str(app_dir / "scripts" / "setup-audio.sh")])  # HDMI speakers as sound default; best effort
         deps(app_dir / "firmware" / "requirements.txt")

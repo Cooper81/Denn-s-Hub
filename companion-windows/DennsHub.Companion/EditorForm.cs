@@ -43,17 +43,19 @@ sealed class EditorForm : Form
         var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(W(12), W(10), W(12), W(4)), WrapContents = true };
         var add = Theme.MakeButton(this, "Neue Kachel …", Theme.Cyan, 140);
         var addApp = Theme.MakeButton(this, "App installieren …", Theme.Violet, 160);
+        var iptv = Theme.MakeButton(this, "IPTV installieren / aktualisieren", Theme.Cyan, 270);
         var reload = Theme.MakeButton(this, "Neu laden", Theme.Surface, 100);
         var restart = Theme.MakeButton(this, "Hub neu starten", Theme.Surface, 150);
         var reboot = Theme.MakeButton(this, "Pi neu starten", Theme.Surface, 130);
         var off = Theme.MakeButton(this, "Pi ausschalten", Theme.Pink, 130);
         add.Click += async (_, _) => await AddAsync();
         addApp.Click += async (_, _) => await InstallAppAsync();
+        iptv.Click += async (_, _) => await InstallIptvAsync();
         reload.Click += async (_, _) => await LoadAsync(_cur?["id"]?.GetValue<string>());
         restart.Click += async (_, _) => await SystemAsync("restart-hub", "Den Hub-Dienst auf dem Pi neu starten? Das Display ist dabei kurz ohne Daten (ca. 10 Sekunden).");
         reboot.Click += async (_, _) => await SystemAsync("reboot", "Den Raspberry Pi neu starten? Das dauert etwa eine Minute.");
         off.Click += async (_, _) => await SystemAsync("poweroff", "Den Raspberry Pi ausschalten?\n\nDanach startet er erst wieder, wenn du ihn vom Strom trennst und neu ansteckst (oder den Strom schaltest).");
-        top.Controls.AddRange(new Control[] { add, addApp, reload, restart, reboot, off });
+        top.Controls.AddRange(new Control[] { add, addApp, iptv, reload, restart, reboot, off });
 
         // status bar
         var bottom = new Panel { Dock = DockStyle.Bottom, Height = W(32), Padding = new Padding(W(14), W(6), 0, 0) };
@@ -354,6 +356,21 @@ sealed class EditorForm : Form
         if (dlg.PcSource != null) { _cfg.PcValues[id] = dlg.PcSource; ConfigChanged = true; }
         await LoadAsync(id);
         Say(dlg.PcSource != null ? "Kachel angelegt – der Wert kommt in wenigen Sekunden von diesem PC." : "Kachel angelegt – der Wert erscheint nach der nächsten Abfrage.");
+    }
+
+    async Task InstallIptvAsync()
+    {
+        if (_hub == null) return;
+        var ask = MessageBox.Show(this, "Der Pi lädt die neueste Version von Denn's IPTV (Linux arm64) von GitHub (Cooper81/Denn-s-IPTV), " +
+            "prüft sie mit der Prüfsumme der Version und ersetzt die installierte Version. Das sind etwa 13 MB.\n\nLäuft IPTV gerade auf dem Display, beende es vorher.\n\nJetzt installieren?",
+            "Denn's IPTV installieren", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (ask != DialogResult.Yes) return;
+        var (_, err) = await _hub.InstallSourceAsync("iptv");
+        if (err != null) { Say("Fehler: " + err, true); MessageBox.Show(this, err, "Denn's IPTV", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+        using var progress = new ProgressForm(_hub, "Denn's IPTV installieren");
+        progress.ShowDialog(this);
+        await LoadAsync(null);
+        Say(progress.Succeeded ? "IPTV installiert: " + progress.ResultMessage : "IPTV: " + progress.ResultMessage, !progress.Succeeded);
     }
 
     async Task InstallAppAsync()

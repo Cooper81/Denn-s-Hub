@@ -117,8 +117,9 @@ def test_default_iptv_app_runs_inside_its_own_keyring_session():
     iptv = DEFAULTS["apps"][0]
     assert iptv["command"][:2] == ["dbus-run-session", "--"]
     script = iptv["command"][-1]
-    assert "gnome-keyring-daemon --unlock" in script and script.rstrip().endswith("exec /opt/denns-iptv/denns_iptv")
-    assert "/opt/denns-iptv/denns_iptv" in iptv["requires"] and "gnome-keyring-daemon" in iptv["requires"]
+    assert "gnome-keyring-daemon --unlock" in script and script.rstrip().endswith("exit 127") and "$HOME/apps/iptv" in script and "/opt/denns-iptv" in script
+    assert "/opt/denns-iptv/denns_iptv" in iptv["requires_any"][1] and "gnome-keyring-daemon" in iptv["requires"]
+    assert iptv["install"]["github"] == "Cooper81/Denn-s-IPTV"
 
 
 def test_launch_uses_the_kiosk_session_and_the_app_folder(tmp_path):

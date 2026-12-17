@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0
+- **Notausgang am Touch:** Eine Ecke des Displays 3 Sekunden gedrueckt halten beendet die laufende App (jede der vier Ecken). Noetig fuer Apps ohne eigenen Schliessen-Knopf, z. B. Web-Apps. Der Hub liest dafuer das Touch-Geraet direkt (`/dev/input`).
+- **Denn's IPTV im Editor installieren/aktualisieren:** Der Pi laedt die neueste Version von GitHub, prueft sie mit `SHA256SUMS` und installiert sie nach `/var/lib/dennshub/apps/iptv`; ohne Pruefsumme wird abgebrochen. Eine Installation unter `/opt/denns-iptv` funktioniert weiter.
+- Installer und Updater bringen die Pakete fuer IPTV mit (`libmpv2`, `libsecret-1-0`, `gnome-keyring`, `dbus`).
+
 ## 0.9.0
 - **Apps per URL installieren** (Editor > „App installieren …“): Web-Apps (Webseite als Kachel) und Linux-arm64-Programme (Download durch den Pi mit optionaler SHA-256-Pruefsumme, Architektur-Pruefung, sicheres Entpacken, ohne Admin-Rechte im Datenordner). Installierte Apps lassen sich im Editor wieder entfernen.
 - **Sicherheit:** Editor-, System- und Installations-Schnittstellen verlangen immer das Token (auch von `127.0.0.1`); Anfragen mit fremdem `Origin` an die Display-Schnittstellen werden abgewiesen, damit eine Webseite auf dem Pi den Hub nicht steuern kann.

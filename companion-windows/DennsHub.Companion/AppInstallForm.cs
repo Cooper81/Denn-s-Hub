@@ -78,7 +78,7 @@ sealed class AppInstallForm : Form
     {
         _binaryBox.Visible = !IsWeb;
         _warn.Text = IsWeb
-            ? "Die Seite öffnet sich auf dem Pi im eigenen Fenster über dem Dashboard. Zum Beenden das X oben rechts antippen (oder im Companion „App auf dem Pi-Display beenden“). Es wird nichts installiert; Anmeldungen bleiben für diese App gespeichert."
+            ? "Die Seite öffnet sich auf dem Pi im eigenen Fenster über dem Dashboard. Zum Beenden eine Ecke des Displays 3 Sekunden gedrückt halten (oder im Companion „App auf dem Pi-Display beenden“). Es wird nichts installiert; Anmeldungen bleiben für diese App gespeichert."
             : "Der Pi lädt das Programm herunter und führt es aus (ohne Admin-Rechte). Installiere nur Programme aus Quellen, denen du vertraust. Unterstützt: .tar.gz, .tar.xz, .zip oder ein einzelnes arm64-Programm (z. B. AppImage). Mit Prüfsumme ist es sicherer.";
         _warn.ForeColor = IsWeb ? Theme.Muted : Theme.Pink;
         _msg.Text = "";
