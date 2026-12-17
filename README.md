@@ -20,10 +20,10 @@ Touch-Dashboard für den Raspberry Pi: PC-Werte (CPU, RAM, Festplatten, Temperat
 Statt von Hand zu installieren, kannst du das fertige Image mit dem **Raspberry Pi Imager** auf die SD-Karte schreiben:
 
 1. Lade `DennsHub-<Version>-pi4.img.xz` aus den [Releases](https://github.com/Cooper81/Denn-s-Hub/releases) (nur Versionen, an denen die Datei hängt).
-2. Imager: *Betriebssystem → Eigenes Image verwenden* → die Datei wählen, SD-Karte wählen.
-3. **Wichtig:** Im Fenster „Einstellungen“ (Zahnrad / „Anpassen“) Benutzername, Passwort, WLAN und SSH eintragen. Das Image hat keinen bekannten Zugang; ohne diese Angaben kommst du nicht per SSH auf den Pi.
-4. SD-Karte in den Pi stecken. Nach dem ersten Start erscheint das Dashboard.
-5. Das **Kopplungs-Token** für den Windows-Companion steht danach auf der SD-Karte (kleine Partition, vom PC lesbar) in `dennshub-token.txt`, oder auf dem Pi mit `sudo grep token /etc/dennshub/config.yaml`. Datei nach dem Koppeln löschen.
+2. Imager: *Betriebssystem → Eigenes Image verwenden* → die Datei wählen, SD-Karte wählen und schreiben. (Das „Anpassen“-Fenster des Imagers gibt es für eigene Images nicht; das erledigt die Datei im nächsten Schritt.)
+3. **Einrichtungsdatei ausfüllen:** Nach dem Schreiben erscheint die SD-Karte im Explorer (Laufwerk `bootfs`). Öffne darauf `dennshub-setup.txt` mit dem Editor und trage hinter dem `=` **Benutzer**, **Passwort** (mindestens 8 Zeichen) und, falls kein Netzwerkkabel angeschlossen wird, **WLAN-Name und -Passwort** ein. `SSH=yes` schaltet den Fernzugriff ein. Speichern. Das Image hat keinen bekannten Zugang; ohne diese Datei kommst du nicht per SSH auf den Pi.
+4. SD-Karte in den Pi stecken. Beim ersten Start richtet er Benutzer, SSH und WLAN ein und **löscht die Zugangsdaten wieder aus der Datei**. Ob es geklappt hat, steht in `dennshub-setup.log` auf der SD-Karte. Danach erscheint das Dashboard.
+5. Das **Kopplungs-Token** für den Windows-Companion steht danach auf der SD-Karte in `dennshub-token.txt`, oder auf dem Pi mit `sudo grep token /etc/dennshub/config.yaml`. Datei nach dem Koppeln löschen.
 
 Jeder Pi bekommt beim ersten Start sein eigenes Token; im Image steckt kein Geheimnis. Danach aktualisiert sich der Hub wie gewohnt selbst. Proxmox, Home Assistant und MQTT trägst du anschließend in `/etc/dennshub/config.yaml` ein.
 

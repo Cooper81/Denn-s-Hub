@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Cooper81 - MIT License
 # pi-gen settings for the Denn's Hub image (the workflow adds FIRST_USER_PASS, a random password nobody knows:
-# the user, password, Wi-Fi and SSH are set with the Raspberry Pi Imager "OS customisation" when flashing).
+# user, password, Wi-Fi and SSH are set by filling in dennshub-setup.txt on the SD card after flashing).
 IMG_NAME=DennsHub
 PI_GEN_RELEASE="Denn's Hub"
 RELEASE=trixie

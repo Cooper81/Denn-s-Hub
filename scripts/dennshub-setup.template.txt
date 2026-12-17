@@ -1,0 +1,19 @@
+# Denn's Hub - Ersteinrichtung
+#
+# So geht es: Diese Datei am PC mit dem Editor oeffnen, die Werte hinter dem = eintragen, speichern, dann die
+# SD-Karte in den Pi stecken. Beim naechsten Start richtet der Pi alles ein und loescht danach die Zugangsdaten
+# aus dieser Datei wieder. Ob es geklappt hat, steht in der Datei dennshub-setup.log (daneben).
+# Keine Umlaute und keine Anfuehrungszeichen verwenden.
+
+# Benutzer (Kleinbuchstaben, Ziffern, - und _) und Passwort (mindestens 8 Zeichen)
+USER=
+PASSWORD=
+
+# SSH-Zugriff von anderen Rechnern: yes oder no. SSH_KEY (optional) ist ein oeffentlicher Schluessel.
+SSH=yes
+SSH_KEY=
+
+# WLAN (leer lassen, wenn der Pi per Netzwerkkabel angeschlossen ist). Land mit 2 Buchstaben, z. B. DE.
+WIFI_SSID=
+WIFI_PASSWORD=
+WIFI_COUNTRY=DE

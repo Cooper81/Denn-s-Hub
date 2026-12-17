@@ -1,0 +1,16 @@
+# Copyright (c) 2026 Cooper81 - MIT License
+# Flashed image: applies dennshub-setup.txt from the SD card's boot partition (user, SSH, Wi-Fi) before the network starts.
+[Unit]
+Description=Denn's Hub: setup from dennshub-setup.txt (user, SSH, Wi-Fi)
+ConditionPathExists=/boot/firmware/dennshub-setup.txt
+RequiresMountsFor=/boot/firmware
+Before=network-pre.target
+Wants=network-pre.target
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/dennshub/scripts/setup-from-boot.sh
+
+[Install]
+WantedBy=multi-user.target
