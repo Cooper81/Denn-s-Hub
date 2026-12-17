@@ -120,7 +120,10 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
     def refresh_apps() -> None:
         for app_id in apps.apps:
             if app_tile_id(app_id) in store.defs:
-                store.update(app_tile_id(app_id), apps.payload(app_id))
+                payload = apps.payload(app_id)
+                if installer.busy and installer.status.get("app") == app_id:  # show the update on the tile
+                    payload = dict(payload, text="Aktualisiere …", sub=installer.status.get("message", ""), level="ok")
+                store.update(app_tile_id(app_id), payload)
 
     def custom_hints() -> None:
         """Custom tiles whose source is not configured say so instead of staying empty."""
@@ -455,8 +458,6 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
     async def run_release_install(app_id: str, src: dict) -> None:
         try:
             tag = await asyncio.to_thread(installer.install_from_release, app_id, src.get("github", ""), src.get("asset", ""), src.get("entry"))
-            refresh_apps()
-            await broadcast()
             installer.finish(app_id, f"Installiert ({tag})")
             log.info("App %s aus Release %s installiert", app_id, tag)
         except inst.InstallError as exc:
@@ -464,6 +465,9 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         except Exception:
             log.exception("App-Installation aus Release fehlgeschlagen")
             installer.fail("Unerwarteter Fehler (siehe Log)")
+        finally:
+            refresh_apps()  # after the status changed, so the tile leaves "Aktualisiere ..."
+            await broadcast()
 
     @app.post("/api/apps/{app_id}/install", dependencies=[Depends(auth)])
     async def post_app_release_install(app_id: str):
@@ -475,13 +479,55 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         if apps.running(app_id):
             raise HTTPException(409, "Die App laeuft - bitte erst beenden")
         try:
-            installer.begin("Starte …")
+            installer.begin("Starte …", app_id)
         except inst.InstallError as exc:
             raise HTTPException(409, str(exc))
         task = asyncio.create_task(run_release_install(app_id, src))
         bg_tasks.add(task)
         task.add_done_callback(bg_tasks.discard)
         return JSONResponse({"id": app_id, "state": "running"}, status_code=202)
+
+    async def run_update_restart(app_id: str, src: dict, was_running: bool) -> None:
+        await asyncio.sleep(1.5)  # let the answer reach the app that asked before it is closed
+        try:
+            if was_running:
+                await asyncio.to_thread(apps.stop, app_id)
+                refresh_apps()
+                await broadcast()
+            tag = await asyncio.to_thread(installer.install_from_release, app_id, src.get("github", ""), src.get("asset", ""), src.get("entry"))
+            installer.finish(app_id, f"Installiert ({tag})")
+            log.info("App %s auf %s aktualisiert", app_id, tag)
+        except inst.InstallError as exc:
+            installer.fail(str(exc))
+        except Exception:
+            log.exception("App-Aktualisierung fehlgeschlagen")
+            installer.fail("Unerwarteter Fehler (siehe Log)")
+        finally:
+            if was_running:  # the app comes back, with the new version (or the old one when the update failed)
+                try:
+                    await asyncio.to_thread(apps.launch, app_id)
+                except AppError as exc:
+                    log.error("App %s konnte nicht neu gestartet werden: %s", app_id, exc)
+            refresh_apps()
+            await broadcast()
+
+    @app.post("/api/apps/{app_id}/update", dependencies=[Depends(local_or_token)])
+    async def post_app_update(app_id: str):
+        """For the app itself ("Update available - update now" inside Denn's IPTV): installs the newest release, then
+        restarts the app. Like starting an app, this is allowed from the display itself without a token."""
+        entry = apps.apps.get(app_id)
+        src = entry.get("install") if entry else None
+        if not isinstance(src, dict):
+            raise HTTPException(404, "Fuer diese App gibt es keine Aktualisierung")
+        was_running = apps.running(app_id)
+        try:
+            installer.begin("Aktualisiere …", app_id)
+        except inst.InstallError as exc:
+            raise HTTPException(409, str(exc))
+        task = asyncio.create_task(run_update_restart(app_id, src, was_running))
+        bg_tasks.add(task)
+        task.add_done_callback(bg_tasks.discard)
+        return JSONResponse({"id": app_id, "state": "running", "restart": was_running}, status_code=202)
 
     @app.get("/api/apps/install/status")
     def get_install_status():

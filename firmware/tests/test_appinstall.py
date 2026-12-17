@@ -326,3 +326,83 @@ def test_missing_program_is_found_in_either_place(tmp_path):
     (tmp_path / "d" / "apps" / "iptv").mkdir(parents=True)
     (tmp_path / "d" / "apps" / "iptv" / "denns_iptv").write_bytes(elf())
     assert m._missing({**m.apps["iptv"], "requires": []}) is None
+
+
+# ---------- update from inside the app: install the newest release, then start it again ----------
+
+class _Proc:
+    pid = 424242
+
+    def __init__(self):
+        self.code = None
+
+    def poll(self):
+        return self.code
+
+    def wait(self, timeout=None):
+        return self.code
+
+
+class _Popen:
+    def __init__(self):
+        self.calls, self.procs = [], []
+
+    def __call__(self, cmd, **kw):
+        self.calls.append(cmd)
+        self.procs.append(_Proc())
+        return self.procs[-1]
+
+
+def update_client(monkeypatch, tmp_path, served, popen, host="127.0.0.1"):
+    import sys
+    from dennshub.apps import AppManager
+    from dennshub.config import build_apps_page
+
+    def handler(request: httpx.Request):
+        body = served.get(str(request.url))
+        return httpx.Response(200, content=body) if body is not None else httpx.Response(404)
+
+    cfg = copy.deepcopy(DEFAULTS)
+    cfg.update(data_dir=str(tmp_path), auth={"token": TOKEN})
+    cfg["apps"] = [{"id": "iptv", "title": "IPTV", "command": [sys.executable],
+                    "install": {"github": "Cooper81/Denn-s-IPTV", "asset": "linux-arm64.tar.gz", "entry": "denns_iptv"}}]
+    cfg["pages"] = [p for p in cfg["pages"] if p["id"] != "apps"] + [build_apps_page(cfg["apps"])]
+    monkeypatch.setattr(AppManager, "_signal", staticmethod(lambda proc, sig: setattr(proc, "code", -15)))
+    factory = lambda: httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
+    return TestClient(create_app(cfg, app_popen=popen, install_client=factory), client=(host, 5000))
+
+
+def test_running_app_is_updated_and_restarted_from_the_display(tmp_path, monkeypatch):
+    popen = _Popen()
+    with update_client(monkeypatch, tmp_path, iptv_served(), popen) as c:
+        assert c.post("/api/apps/iptv/launch").status_code == 202
+        r = c.post("/api/apps/iptv/update")
+        assert r.status_code == 202 and r.json()["restart"] is True
+        st = wait_done(c, seconds=15)
+        assert st["state"] == "done" and "v1.5.0" in st["message"]
+        deadline = time.time() + 5
+        while len(popen.calls) < 2 and time.time() < deadline:
+            time.sleep(0.05)
+        assert len(popen.calls) == 2  # started again after the update
+        assert popen.procs[0].code == -15  # the old one was closed
+        assert (tmp_path / "apps" / "iptv" / "denns_iptv").is_file()
+
+
+def test_failed_update_still_brings_the_app_back(tmp_path, monkeypatch):
+    popen = _Popen()
+    with update_client(monkeypatch, tmp_path, iptv_served(sha="1" * 64), popen) as c:
+        c.post("/api/apps/iptv/launch")
+        c.post("/api/apps/iptv/update")
+        assert wait_done(c, seconds=15)["state"] == "error"
+        deadline = time.time() + 5
+        while len(popen.calls) < 2 and time.time() < deadline:
+            time.sleep(0.05)
+        assert len(popen.calls) == 2
+
+
+def test_update_from_the_network_needs_the_token_and_pages_cannot_trigger_it(tmp_path, monkeypatch):
+    with update_client(monkeypatch, tmp_path, iptv_served(), _Popen(), host="10.0.0.5") as c:
+        assert c.post("/api/apps/iptv/update").status_code == 403
+    with update_client(monkeypatch, tmp_path, iptv_served(), _Popen()) as c:
+        assert c.post("/api/apps/iptv/update", headers={"Origin": "https://evil.example"}).status_code == 403
+        assert c.post("/api/apps/nope/update").status_code == 404

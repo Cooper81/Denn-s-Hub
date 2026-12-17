@@ -39,6 +39,7 @@ class AppManager:
         self._procs: dict[str, subprocess.Popen] = {}
         self._last_exit: dict[str, tuple[int, float]] = {}
         self._log_dir = Path(cfg.get("data_dir", "./data"))
+        self._port = int(cfg.get("port", 8080))
         # apps installed from the editor (data_dir/apps.json); the command line is rebuilt here from the record
         self.records = [r for r in inst.load_records(self._log_dir) if r["id"] not in self.apps]
         for rec in list(self.records):
@@ -146,6 +147,7 @@ class AppManager:
         env.setdefault("WAYLAND_DISPLAY", "wayland-0")
         env.setdefault("HOME", str(self._log_dir))
         env["GDK_BACKEND"] = "wayland"
+        env["DENNS_HUB_URL"] = f"http://127.0.0.1:{self._port}"  # lets an app talk to the hub (e.g. to update itself)
         self._hide_cursor(env)
         env.update({str(k): str(v) for k, v in app.get("env", {}).items()})
         exe = app["command"][0]

@@ -298,10 +298,10 @@ class Installer:
     def _set(self, **kw) -> None:
         self.status.update(kw)
 
-    def begin(self, message: str) -> None:
+    def begin(self, message: str, app_id: str | None = None) -> None:
         if self.busy:
             raise InstallError("Es laeuft schon eine Installation")
-        self._set(state="running", message=message, percent=0, app=None)
+        self._set(state="running", message=message, percent=0, app=app_id)
 
     def finish(self, app_id: str, message: str = "Installiert") -> None:
         self._set(state="done", message=message, percent=100, app=app_id)

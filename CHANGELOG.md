@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1
+- **Update aus der IPTV-App:** `POST /api/apps/<id>/update` (am Display ohne Token, aus dem Netz mit Token): der Hub schliesst die App, installiert die neueste Version mit Pruefsumme und startet sie neu; bei einem Fehler kommt die alte Version zurueck. Die Kachel zeigt waehrenddessen „Aktualisiere …“.
+- Apps bekommen die Umgebungsvariable `DENNS_HUB_URL` (z. B. `http://127.0.0.1:8080`).
+
 ## 0.10.0
 - **Notausgang am Touch:** Eine Ecke des Displays 3 Sekunden gedrueckt halten beendet die laufende App (jede der vier Ecken). Noetig fuer Apps ohne eigenen Schliessen-Knopf, z. B. Web-Apps. Der Hub liest dafuer das Touch-Geraet direkt (`/dev/input`).
 - **Denn's IPTV im Editor installieren/aktualisieren:** Der Pi laedt die neueste Version von GitHub, prueft sie mit `SHA256SUMS` und installiert sie nach `/var/lib/dennshub/apps/iptv`; ohne Pruefsumme wird abgebrochen. Eine Installation unter `/opt/denns-iptv` funktioniert weiter.
