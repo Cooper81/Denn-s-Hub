@@ -114,3 +114,7 @@ body.edit .tile{animation:wiggle .28s ease-in-out infinite alternate}
 #blank{position:fixed;inset:0;z-index:200;background:#000}
 #foot{text-align:center;color:var(--mute);font-size:11px;line-height:22px}
 @media (max-width:760px){body{overflow:auto}#grid{grid-template-columns:repeat(2,1fr);grid-template-rows:none}}
+/* editor preview: selected tile */
+.tile.sel{outline:3px solid var(--cyan);outline-offset:3px;box-shadow:0 0 28px rgba(34,211,238,.45)}
+body.editor .tile{cursor:grab}
+body.editor #done{display:none}

@@ -13,9 +13,13 @@ public sealed class HubClient : IDisposable
     readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(4) };
     readonly string _baseUrl;
 
+    public string BaseUrl => _baseUrl;
+    public string BearerToken { get; }
+
     public HubClient(string baseUrl, string token)
     {
         _baseUrl = baseUrl.TrimEnd('/');
+        BearerToken = token;
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
     }
 

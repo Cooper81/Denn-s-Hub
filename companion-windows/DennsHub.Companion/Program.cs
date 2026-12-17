@@ -67,11 +67,32 @@ static class Program
                 {"id":"pve_cpu","title":"Proxmox CPU","default_title":"Proxmox CPU","icon":"cpu","colors":["#22d3ee","#8b5cf6"],"warn":75,"crit":90,"hidden":false,"custom":false,"kind":null,"has_threshold":true},
                 {"id":"c2","title":"Home Assistant VM","default_title":"Home Assistant VM","icon":"guests","colors":["#22d3ee","#8b5cf6"],"warn":101,"crit":101,"hidden":false,"custom":true,"kind":"pve_guest","has_threshold":true}]}]}
             """);
-        using var f = new EditorForm(null, new AppConfig(), demo);
+        string? Arg(string name) { var j = Array.IndexOf(args, name); return j >= 0 && j + 1 < args.Length ? args[j + 1] : null; }
+        var url = Arg("--url"); var token = Arg("--token");
+        using var hub = url != null && token != null ? new HubClient(url, token) : null;
+        using var f = new EditorForm(hub, new AppConfig(), hub == null ? demo : null);
         f.Show();
-        Application.DoEvents();
+        if (hub != null)  // live: give the form time to load tiles and the preview, then capture both
+        {
+            var end = DateTime.UtcNow.AddSeconds(8);
+            while (DateTime.UtcNow < end) { Application.DoEvents(); Thread.Sleep(30); }
+        }
+        else Application.DoEvents();
         using var bmp = new Bitmap(f.Width, f.Height);
         f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height));
+        if (hub != null)
+        {
+            var cap = f.CapturePreviewAsync();
+            while (!cap.IsCompleted) { Application.DoEvents(); Thread.Sleep(20); }
+            var (png, bounds) = cap.Result;
+            if (png != null)
+            {
+                using var shot = Image.FromStream(new MemoryStream(png));
+                using var g = Graphics.FromImage(bmp);
+                var scr = f.PointToScreen(Point.Empty);
+                g.DrawImage(shot, new Rectangle(bounds.X + scr.X - f.Left, bounds.Y + scr.Y - f.Top, bounds.Width, bounds.Height));
+            }
+        }
         bmp.Save(path);
         return 0;
     }

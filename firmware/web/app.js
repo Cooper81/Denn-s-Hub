@@ -9,6 +9,17 @@ const state = {
 const STATUS = { ok: "OK", warn: "Warnung", crit: "Kritisch", offline: "Offline" };
 const AUTO_SWITCH_MS = 20000; // PC page -> next page after the companion was away this long
 if (new URLSearchParams(location.search).has("kiosk")) document.body.classList.add("kiosk");
+// Editor preview (Windows companion): tap = select the tile in the editor, drag = reorder, no apps/detail view.
+const EDITOR = new URLSearchParams(location.search).has("editor");
+if (EDITOR) document.body.classList.add("editor");
+const host = (msg) => { try { window.chrome?.webview?.postMessage(JSON.stringify(msg)); } catch {} };
+let selectedId = null;
+window.dennsSelect = (id) => {  // called by the editor when a tile is chosen in its list
+  selectedId = state.tiles[id] ? id : null;
+  const page = state.pages.find((p) => p.tiles.includes(id));
+  if (page) gotoPage(page.id, true);
+  for (const [tid, el] of els) el.classList.toggle("sel", tid === selectedId);
+};
 
 // ---------- icons (stroke, gradient-filled like the IPTV app) ----------
 const ICONS = {
@@ -48,6 +59,7 @@ function makeTile(t) {
   el.innerHTML = `${iconSvg(t.icon, t.id)}<div class="t-title"></div><div class="t-val"></div><div class="t-sub"></div><div class="line"></div>`;
   el.querySelector(".t-title").textContent = t.title;
   el.addEventListener("click", () => {
+    if (EDITOR) return;
     if (state.edit || Date.now() < suppressClickUntil) return;
     const cur = state.tiles[t.id];
     if (cur && cur.action === "launch") return launchApp(cur);
@@ -75,6 +87,7 @@ function updateTiles() {
     let el = els.get(t.id);
     if (!el) els.set(t.id, (el = makeTile(t)));
     el.dataset.st = t.status;
+    el.classList.toggle("sel", EDITOR && t.id === selectedId);
     el.style.setProperty("--p", Math.max(0, Math.min(100, t.online ? t.percent ?? 0 : 0)));
     el.querySelector(".t-val").textContent = t.online ? t.text : "Offline";
     const d = t.details[0];
@@ -133,6 +146,7 @@ function stepPage(delta) {
 
 // PC off -> show the first page that does not need the PC (Proxmox); PC back -> return.
 function autoPage() {
+  if (EDITOR) return;  // the preview must not jump to another page by itself
   const cur = state.pages.find((p) => p.id === state.pageId);
   const now = Date.now();
   if (cur && cur.requires === "pc" && !state.companionOnline) {
@@ -153,11 +167,12 @@ function autoPage() {
 }
 
 // ---------- swipe, long-press, drag & drop ----------
-let swipe = null, press = null, drag = null, editTimer = null;
+let swipe = null, press = null, drag = null, editTimer = null, pending = null;
 
 grid.addEventListener("pointerdown", (e) => {
   const el = e.target.closest(".tile");
   if (!el) return;
+  if (EDITOR) { pending = { el, x: e.clientX, y: e.clientY }; return; }
   resetEditTimer();
   if (state.edit) { startDrag(el, e); return; }
   swipe = { x: e.clientX, y: e.clientY };
@@ -167,10 +182,18 @@ grid.addEventListener("pointerdown", (e) => {
 });
 grid.addEventListener("pointermove", (e) => {
   if (drag) { moveDrag(e); return; }
+  if (pending && Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 6) { const p = pending; pending = null; startDrag(p.el, e); return; }
   if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12) { clearTimeout(press.timer); press = null; }
 });
 function endPointer(e) {
   if (drag) { endDrag(e); return; }
+  if (pending) {  // a tap without moving: choose this tile in the editor
+    const id = pending.el.dataset.id;
+    pending = null;
+    window.dennsSelect(id);
+    host({ type: "select", id });
+    return;
+  }
   if (press) { clearTimeout(press.timer); press = null; }
   if (swipe) {
     const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
@@ -243,6 +266,7 @@ async function saveOrder() {
   try {
     const r = await fetch("/api/layout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page: state.pageId, order }) });
     if (!r.ok) toast(r.status === 403 ? "Verschieben geht nur direkt am Display." : "Anordnung konnte nicht gespeichert werden.");
+    else host({ type: "layout" });
   } catch { toast("Anordnung konnte nicht gespeichert werden."); }
 }
 let toastTimer;
@@ -336,7 +360,7 @@ $("blank").addEventListener("pointerdown", () => {
   fetch("/api/display", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: true }) }).catch(() => {});
 });
 function applySnapshot(m) {
-  $("blank").classList.toggle("hidden", !m.display || m.display.on);
+  $("blank").classList.toggle("hidden", EDITOR || !m.display || m.display.on);
   state.tiles = Object.fromEntries(m.tiles.map((t) => [t.id, t]));
   state.pages = drag ? state.pages : m.pages; // do not reshuffle tiles under a finger
   state.companionOnline = m.companion_online;

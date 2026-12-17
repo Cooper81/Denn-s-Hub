@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Cooper81 - MIT License
 using System.Drawing.Drawing2D;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
 
 namespace DennsHub.Companion;
 
@@ -16,6 +19,8 @@ sealed class EditorForm : Form
     readonly CheckBox _hidden = new() { Text = "Auf dem Display ausblenden", AutoSize = true };
     readonly Label _info = new() { AutoSize = true, ForeColor = Theme.Muted }, _status = new() { AutoSize = true, ForeColor = Theme.Muted };
     readonly Panel _preview = new() { Height = 44 };
+    WebView2? _web;
+    bool _webReady;
     Button _apply = new(), _reset = new(), _remove = new();
     JsonNode? _view;
     JsonObject? _cur;
@@ -32,7 +37,7 @@ sealed class EditorForm : Form
         Icon = TrayApp.AppIcon;
         BackColor = Theme.Bg; ForeColor = Theme.Text; Font = new Font("Segoe UI", 10);
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(W(860), W(560)); Size = new Size(W(940), W(620));
+        MinimumSize = new Size(W(1120), W(740)); Size = new Size(W(1320), W(880));
 
         // top bar
         var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(W(12), W(10), W(12), W(4)), WrapContents = true };
@@ -56,11 +61,18 @@ sealed class EditorForm : Form
         _list.BackColor = Theme.Surface; _list.ForeColor = Theme.Text; _list.Dock = DockStyle.Fill; _list.ShowGroups = true;
         _list.Columns.Add("Kachel", W(260)); _list.Columns.Add("Zustand", W(110));
         _list.SelectedIndexChanged += (_, _) => ShowSelected();
-        var left = new Panel { Dock = DockStyle.Left, Width = W(420), Padding = new Padding(W(12), W(6), W(6), W(6)) };
+        var left = new Panel { Dock = DockStyle.Fill, Padding = new Padding(W(12), W(6), W(6), W(6)) };
         left.Controls.Add(_list);
+        if (hub != null)
+        {
+            _web = new WebView2 { Dock = DockStyle.Top, DefaultBackgroundColor = Theme.Bg };
+            left.Controls.Add(_web);
+            left.Controls.Add(new Panel { Dock = DockStyle.Top, Height = W(8) }); // gap between preview and list
+            left.Resize += (_, _) => FitPreview(left);
+        }
 
         // form (right)
-        var right = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(W(10), W(6), W(12), W(6)) };
+        var right = new FlowLayoutPanel { Dock = DockStyle.Right, Width = W(400), FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(W(10), W(6), W(12), W(6)) };
         Theme.StyleInput(_title); _title.Width = W(340); _title.MaxLength = 40;
         right.Controls.Add(Theme.Caption(this, "Titel")); right.Controls.Add(_title);
 
@@ -107,9 +119,85 @@ sealed class EditorForm : Form
         btns.Controls.AddRange(new Control[] { _apply, _reset, _remove });
         right.Controls.Add(btns);
 
-        Controls.Add(right); Controls.Add(left); Controls.Add(bottom); Controls.Add(top);
+        Controls.Add(left); Controls.Add(right); Controls.Add(bottom); Controls.Add(top);
         SetEnabled(false);
-        Shown += async (_, _) => { if (_view == null) await LoadAsync(null); else Populate(null); };
+        Shown += async (_, _) =>
+        {
+            if (_view == null) await LoadAsync(null); else Populate(null);
+            await InitPreviewAsync();
+        };
+    }
+
+    // ---------- live preview: the hub's own web page in "editor" mode ----------
+
+    void FitPreview(Control left)
+    {
+        if (_web == null) return;
+        var w = Math.Max(300, left.ClientSize.Width - left.Padding.Horizontal);
+        _web.Height = (int)(w * 600.0 / 1024.0);
+        if (_webReady) _web.ZoomFactor = Math.Clamp(w / (1024.0 * DeviceDpi / 96.0), 0.25, 2.0);
+    }
+
+    async Task InitPreviewAsync()
+    {
+        if (_web == null || _hub == null) return;
+        try
+        {
+            var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DennsHub", "webview");
+            var env = await CoreWebView2Environment.CreateAsync(null, data);
+            await _web.EnsureCoreWebView2Async(env);
+            var core = _web.CoreWebView2;
+            core.Settings.AreDefaultContextMenusEnabled = false;
+            core.Settings.AreDevToolsEnabled = false;
+            core.Settings.IsZoomControlEnabled = false;
+            core.Settings.IsStatusBarEnabled = false;
+            core.Settings.IsPinchZoomEnabled = false;
+            // layout changes from the network need the token: add it to requests to the hub (never put it into the page or URL)
+            core.AddWebResourceRequestedFilter(_hub.BaseUrl + "/*", CoreWebView2WebResourceContext.All);
+            core.WebResourceRequested += (_, e) => e.Request.Headers.SetHeader("Authorization", "Bearer " + _hub.BearerToken);
+            core.WebMessageReceived += async (_, e) => await OnPreviewMessageAsync(e.WebMessageAsJson);
+            core.NavigationCompleted += (_, _) => { _webReady = true; if (_web.Parent != null) FitPreview(_web.Parent); PreviewSelect(); };
+            core.Navigate(_hub.BaseUrl + "/?editor=1");
+        }
+        catch (Exception e)
+        {
+            _web.Visible = false;
+            Say("Live-Vorschau nicht verfügbar (" + e.Message.Split('\n')[0] + "). Der Editor funktioniert trotzdem; die WebView2-Runtime von Microsoft fehlt vermutlich.", true);
+        }
+    }
+
+    async Task OnPreviewMessageAsync(string json)
+    {
+        try
+        {
+            var raw = JsonNode.Parse(json)?.GetValue<string>();
+            var msg = raw == null ? null : JsonNode.Parse(raw);
+            var type = msg?["type"]?.GetValue<string>();
+            if (type == "select")
+            {
+                var id = msg!["id"]!.GetValue<string>();
+                var item = _list.Items.Cast<ListViewItem>().FirstOrDefault(i => ((JsonObject)i.Tag!)["id"]!.GetValue<string>() == id);
+                if (item != null) { item.Selected = true; item.EnsureVisible(); }
+            }
+            else if (type == "layout") await LoadAsync(_cur?["id"]?.GetValue<string>());  // order changed in the preview
+        }
+        catch { /* a broken message from the page is ignored */ }
+    }
+
+    /// <summary>Dev helper for --shot-editor: PNG of the live preview and where it sits in the window.</summary>
+    public async Task<(byte[]? Png, Rectangle Bounds)> CapturePreviewAsync()
+    {
+        if (_web?.CoreWebView2 == null || !_webReady) return (null, Rectangle.Empty);
+        using var ms = new MemoryStream();
+        await _web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, ms);
+        return (ms.ToArray(), RectangleToClient(_web.RectangleToScreen(_web.ClientRectangle)));
+    }
+
+    void PreviewSelect()
+    {
+        var id = _cur?["id"]?.GetValue<string>();
+        if (_webReady && _web?.CoreWebView2 != null && id != null && Regex.IsMatch(id, "^[A-Za-z0-9_]+$"))
+            _ = _web.CoreWebView2.ExecuteScriptAsync($"window.dennsSelect&&window.dennsSelect('{id}')");
     }
 
     void Say(string text, bool error = false) { _status.Text = text; _status.ForeColor = error ? Theme.Err : Theme.Muted; }
@@ -180,6 +268,7 @@ sealed class EditorForm : Form
             : $"Eingebaute Kachel „{def}“ – lässt sich ausblenden, aber nicht löschen.";
         if (!th) _info.Text += "\nDiese Kachel hat keine Warnschwellen.";
         _preview.Invalidate();
+        PreviewSelect();
     }
 
     void ShowColors()

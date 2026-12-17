@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+- **Live-Vorschau im Hub-Editor:** Der Editor zeigt das Dashboard so, wie es auf dem Display aussieht, mit laufenden Werten. Kachel anklicken waehlt sie zum Bearbeiten, mit der Maus ziehen aendert die Reihenfolge, Aenderungen an Titel, Farbe oder Sichtbarkeit erscheinen sofort. Braucht die WebView2-Runtime (in Windows 11 enthalten); ohne sie arbeitet der Editor wie bisher ohne Vorschau.
+- Hub: neuer Editor-Modus der Web-Oberflaeche (`/?editor=1`); die Vorschau schickt das Token nur im Header, nie in der Adresse.
+
 ## 0.8.0
 - **Hub-Editor im Companion** (Tray-Menue „Kacheln bearbeiten“): Kacheln umbenennen, Farben und Warn-/Kritisch-Schwellen aendern, ausblenden, Hub neu starten, Pi neu starten oder ausschalten.
 - **Neue Kacheln:** Proxmox-VM/-Container (VMID), Home-Assistant-Wert (Entity-ID, optionale Skala; neuer Abschnitt `homeassistant:` in der Konfiguration) und „Wert von diesem PC“ (Laufwerk oder Textdatei; die Quelle bleibt auf dem PC).
