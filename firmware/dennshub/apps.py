@@ -104,6 +104,7 @@ class AppManager:
         env.setdefault("WAYLAND_DISPLAY", "wayland-0")
         env.setdefault("HOME", str(self._log_dir))
         env["GDK_BACKEND"] = "wayland"
+        self._hide_cursor(env)
         env.update({str(k): str(v) for k, v in app.get("env", {}).items()})
         exe = app["command"][0]
         cwd = str(Path(exe).parent) if os.path.isabs(exe) else None
@@ -119,6 +120,20 @@ class AppManager:
             raise AppError(f"Start fehlgeschlagen: {exc.strerror or exc}", 500)
         self._last_exit.pop(app_id, None)
         log.info("App %s gestartet (pid %s)", app_id, self._procs[app_id].pid)
+
+    def _hide_cursor(self, env: dict) -> None:
+        """Touch kiosk: give GTK apps the transparent cursor theme shipped with the hub (best effort)."""
+        themes = Path(__file__).resolve().parents[2] / "scripts" / "cursors"
+        if not (themes / "dennshub-blank").is_dir():
+            return
+        env["XCURSOR_THEME"] = "dennshub-blank"
+        env["XCURSOR_PATH"] = f"{themes}:/usr/share/icons"
+        try:
+            gtk = Path(env["HOME"]) / ".config" / "gtk-3.0"
+            gtk.mkdir(parents=True, exist_ok=True)
+            (gtk / "settings.ini").write_text("[Settings]\ngtk-cursor-theme-name=dennshub-blank\n", encoding="utf-8")
+        except OSError:
+            pass
 
     def stop(self, app_id: str | None = None) -> list[str]:
         """Stops one app or (no id) all running apps. Returns the ids that were stopped."""

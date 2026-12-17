@@ -198,3 +198,12 @@ def test_api_launch_needs_token_from_the_network_and_works_on_the_display(tmp_pa
     with TestClient(hub(tmp_path, popen2), client=("127.0.0.1", 5000)) as local:
         assert local.post("/api/apps/iptv/launch").status_code == 202  # the display itself needs no token
         assert len(popen2.calls) == 1
+
+
+def test_launch_gives_apps_the_blank_cursor_theme():
+    popen = Popen()
+    m = AppManager(cfg(one_app()), popen=popen)
+    m.launch("iptv")
+    env = popen.calls[-1][1]["env"]
+    assert env["XCURSOR_THEME"] == "dennshub-blank"
+    assert "scripts" in env["XCURSOR_PATH"]

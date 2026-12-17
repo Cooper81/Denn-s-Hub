@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.3
+- Apps (z. B. Denn's IPTV) starten mit dem durchsichtigen Cursor-Theme, damit der Mauszeiger auf dem Touch-Display nicht mehr sichtbar ist.
+
 ## 0.7.2
 - Denn's IPTV startet in einer eigenen D-Bus-Sitzung mit `gnome-keyring`, damit das Speichern der Anmeldung (libsecret) nicht mehr abstürzt. Die Kachel prüft dafür alle nötigen Programme (`requires`) und nennt, was fehlt.
 
