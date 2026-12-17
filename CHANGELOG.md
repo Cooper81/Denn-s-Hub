@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.5
+- Die tägliche Update-Prüfung läuft jetzt um 10:00 Uhr (vorher 04:30), damit ein Update nicht ein nachts ausgeschaltetes Display wieder einschaltet.
+
 ## 0.6.4
 - Der Mauszeiger ist im Kiosk-Modus jetzt unsichtbar (transparentes Zeiger-Thema für den Kiosk).
 - Die Änderungen dieser Version stehen im Update-Dialog des Companions statt eines Links.

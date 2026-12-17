@@ -30,7 +30,7 @@ Nur Backend (ohne Kiosk): `sudo bash ./install.sh --no-kiosk`. Entfernen: `sudo 
 
 ## Updates
 
-- **Pi:** Der Hub prüft alle 6 Stunden, ob auf GitHub eine neuere Version vorliegt, und zeigt dann „Update … verfügbar“ in der Fußzeile. Ein Zeitgeber (`dennshub-update.timer`, täglich um 04:30) installiert sie automatisch: Download, **SHA-256-Prüfung** gegen `SHA256SUMS`, sicheres Entpacken, Sicherung der alten Version, Neustart, Gesundheitsprüfung – und bei einem Fehler **automatischer Rollback**. Das Ergebnis steht in `/var/lib/dennshub/update-status.json`.
+- **Pi:** Der Hub prüft alle 6 Stunden, ob auf GitHub eine neuere Version vorliegt, und zeigt dann „Update … verfügbar“ in der Fußzeile. Ein Zeitgeber (`dennshub-update.timer`, täglich um 10:00, damit ein Neustart des Kiosks nicht ein nachts ausgeschaltetes Display einschaltet) installiert sie automatisch: Download, **SHA-256-Prüfung** gegen `SHA256SUMS`, sicheres Entpacken, Sicherung der alten Version, Neustart, Gesundheitsprüfung – und bei einem Fehler **automatischer Rollback**. Das Ergebnis steht in `/var/lib/dennshub/update-status.json`.
 - **Sofort installieren:** Im Companion Tray-Menü „Hub-Update (Pi) prüfen …“ oder auf dem Pi `sudo systemctl start dennshub-update`.
 - **Einstellungen** in `/etc/dennshub/config.yaml`: `updates: {enabled: true, channel: stable, auto_install: true}` (`channel: beta` für Vorabversionen, `auto_install: false` = nur Hinweis, Installation auf Anfrage).
 - **Windows-Companion:** Prüft beim Start und täglich auf GitHub und **fragt vor jeder Installation**. Tray-Menü „Nach Updates suchen“.

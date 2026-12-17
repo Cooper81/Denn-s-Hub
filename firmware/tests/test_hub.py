@@ -81,6 +81,12 @@ def test_invisible_cursor_theme_is_valid_xcursor():
         assert len(pixels) == w * h * 4 and not any(pixels)  # every pixel fully transparent
 
 
+def test_daily_update_runs_at_ten_so_it_cannot_wake_a_display_switched_off_at_night():
+    from pathlib import Path
+    timer = (Path(__file__).resolve().parents[2] / "packaging" / "systemd" / "dennshub-update.timer").read_text()
+    assert "OnCalendar=*-*-* 10:00:00" in timer and "RandomizedDelaySec=10min" in timer
+
+
 def test_kiosk_service_uses_the_blank_cursor_theme():
     from pathlib import Path
     unit = (Path(__file__).resolve().parents[2] / "packaging" / "systemd" / "dennshub-kiosk.service").read_text()

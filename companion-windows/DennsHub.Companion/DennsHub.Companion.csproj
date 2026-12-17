@@ -10,7 +10,7 @@
     <RootNamespace>DennsHub.Companion</RootNamespace>
     <ApplicationIcon>logo.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.6.4</Version>
+    <Version>0.6.5</Version>
     <Product>Denn's Hub Companion</Product>
     <Company>Cooper81</Company>
     <Copyright>Copyright (c) 2026 Cooper81</Copyright>

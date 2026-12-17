@@ -80,7 +80,7 @@ done
 systemctl daemon-reload
 systemctl enable dennshub.service >/dev/null
 systemctl restart dennshub.service
-# daily update check (04:30) and "update now" requests from the hub / Windows companion
+# daily update check (10:00) and "update now" requests from the hub / Windows companion
 systemctl enable --now dennshub-update.timer dennshub-update.path >/dev/null
 
 if [[ $KIOSK -eq 1 ]]; then
