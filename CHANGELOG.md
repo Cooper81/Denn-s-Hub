@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.1
+- Test-Version für den Auto-Update-Weg (keine funktionalen Änderungen).
+
 ## 0.6.0
 - Auto-Update für den Hub (Pi): tägliche Prüfung gegen GitHub-Releases, Prüfsumme (SHA-256), sicheres Entpacken, automatischer Rollback.
 - Auto-Update für den Windows-Companion (fragt vor jeder Installation), „Hub-Update (Pi)“ im Tray-Menü.
