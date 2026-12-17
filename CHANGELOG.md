@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.11.3
+- **Web-Apps nachtraeglich aendern:** Im Hub-Editor zeigt die Kachel einer installierten Web-App ihre Adresse (URL); aendern, „Uebernehmen“, gilt ab dem naechsten Start der App. Neue Schnittstelle `PUT /api/apps/<id>` (Token noetig).
+
 ## 0.11.2
 - **Fix:** Beim ersten Start des Images blieb der Pi bei `dennshub-setup.service` haengen (SSH wartet auf das Netzwerk, das Netzwerk auf das Setup). Das Skript startet SSH jetzt nicht mehr blockierend, jeder Befehl darin hat ein Zeitlimit, und der Dienst hat ein Startlimit von 90 Sekunden.
 

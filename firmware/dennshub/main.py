@@ -52,6 +52,10 @@ class TileChangeBody(BaseModel):
     hidden: bool | None = None
 
 
+class AppChangeBody(BaseModel):
+    url: str
+
+
 class InstallBody(BaseModel):
     kind: str                       # "web" | "binary"
     title: str
@@ -300,7 +304,13 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
 
     @app.get("/api/config/tiles", dependencies=[Depends(auth)])
     def get_tile_config():
-        return {**store.editor_view(), "version": __version__,
+        view = store.editor_view()
+        for page in view["pages"]:
+            for t in page["tiles"]:
+                if t.get("kind") == "app":  # the editor shows (and can change) the address of an installed web app
+                    a = apps.apps.get(store.defs[t["id"]].get("app", ""), {})
+                    t["app_kind"], t["url"] = a.get("kind"), a.get("url", "")
+        return {**view, "version": __version__,
                 "sources": {"proxmox": pve is not None, "homeassistant": ha is not None}}
 
     @app.put("/api/config/tiles/{tile_id}", dependencies=[Depends(auth)])
@@ -532,6 +542,23 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
     @app.get("/api/apps/install/status")
     def get_install_status():
         return installer.status
+
+    @app.put("/api/apps/{app_id}", dependencies=[Depends(auth)])
+    async def put_app(app_id: str, body: AppChangeBody):
+        """Changes the address of an installed web app (takes effect the next time it is started)."""
+        rec = next((r for r in apps.records if r["id"] == app_id), None)
+        if rec is None or rec.get("kind") != "web":
+            raise HTTPException(409, "Nur die Adresse einer installierten Web-App laesst sich aendern")
+        try:
+            url = inst.validate_url(body.url)
+            apps.register({**rec, "url": url})
+        except inst.InstallError as exc:
+            raise HTTPException(422, str(exc))
+        except AppError as exc:
+            raise HTTPException(exc.code, str(exc))
+        refresh_apps()
+        await broadcast()
+        return {"ok": True, "url": url}
 
     @app.delete("/api/apps/{app_id}", dependencies=[Depends(auth)])
     async def delete_app(app_id: str):

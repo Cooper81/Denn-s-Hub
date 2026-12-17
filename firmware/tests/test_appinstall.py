@@ -406,3 +406,28 @@ def test_update_from_the_network_needs_the_token_and_pages_cannot_trigger_it(tmp
     with update_client(monkeypatch, tmp_path, iptv_served(), _Popen()) as c:
         assert c.post("/api/apps/iptv/update", headers={"Origin": "https://evil.example"}).status_code == 403
         assert c.post("/api/apps/nope/update").status_code == 404
+
+
+# ---------- change the address of an installed web app ----------
+
+def test_web_app_address_can_be_changed_and_survives_restart(tmp_path):
+    with make_client(tmp_path, {}) as c:
+        c.post("/api/apps/install", headers=AUTH, json={"kind": "web", "title": "Wetter", "url": "https://alt.example/a"})
+        view = c.get("/api/config/tiles", headers=AUTH).json()
+        tile = next(t for p in view["pages"] for t in p["tiles"] if t["id"] == "app_wetter")
+        assert tile["app_kind"] == "web" and tile["url"] == "https://alt.example/a"
+        r = c.put("/api/apps/wetter", headers=AUTH, json={"url": "https://neu.example/b"})
+        assert r.status_code == 200 and r.json()["url"] == "https://neu.example/b"
+    with make_client(tmp_path, {}) as c2:
+        app = inst.build_app(next(r for r in inst.load_records(tmp_path) if r["id"] == "wetter"), tmp_path)
+        assert "--app=https://neu.example/b" in app["command"]
+
+
+def test_address_change_is_validated_and_limited(tmp_path):
+    with make_client(tmp_path, {}) as c:
+        c.post("/api/apps/install", headers=AUTH, json={"kind": "web", "title": "Wetter", "url": "https://alt.example/a"})
+        assert c.put("/api/apps/wetter", json={"url": "https://x.y"}).status_code == 401
+        for bad in ("javascript:alert(1)", "https://u:p@x.y", "kein url", ""):
+            assert c.put("/api/apps/wetter", headers=AUTH, json={"url": bad}).status_code == 422
+        assert c.put("/api/apps/iptv", headers=AUTH, json={"url": "https://x.y"}).status_code == 409  # app from config.yaml
+        assert c.put("/api/apps/nope", headers=AUTH, json={"url": "https://x.y"}).status_code == 409

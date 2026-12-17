@@ -19,6 +19,8 @@ sealed class EditorForm : Form
     readonly CheckBox _hidden = new() { Text = "Auf dem Display ausblenden", AutoSize = true };
     readonly Label _info = new() { AutoSize = true, ForeColor = Theme.Muted }, _status = new() { AutoSize = true, ForeColor = Theme.Muted };
     readonly Panel _preview = new() { Height = 44 };
+    readonly TextBox _appUrl = new();
+    readonly Label _appUrlCaption = new() { AutoSize = true, ForeColor = Theme.Muted, Text = "Adresse der Web-App (gilt ab dem nächsten Start)" };
     WebView2? _web;
     bool _webReady;
     Button _apply = new(), _reset = new(), _remove = new();
@@ -108,6 +110,10 @@ sealed class EditorForm : Form
         thr.Controls.Add(new Label { Text = "%", AutoSize = true, ForeColor = Theme.Muted, Margin = new Padding(W(4), W(6), 0, 0) });
         right.Controls.Add(thr);
 
+        _appUrlCaption.Margin = new Padding(0, W(10), 0, W(2));
+        Theme.StyleInput(_appUrl); _appUrl.Width = W(340); _appUrl.MaxLength = 500;
+        right.Controls.Add(_appUrlCaption); right.Controls.Add(_appUrl);
+        _appUrlCaption.Visible = _appUrl.Visible = false;
         _hidden.Margin = new Padding(0, W(12), 0, 0); _hidden.ForeColor = Theme.Text;
         right.Controls.Add(_hidden);
         _info.MaximumSize = new Size(W(340), 0); _info.Margin = new Padding(0, W(8), 0, W(8));
@@ -272,6 +278,9 @@ sealed class EditorForm : Form
             : $"Eingebaute Kachel „{def}“ – lässt sich ausblenden, aber nicht löschen.";
         if (custom && kind == "app") _info.Text = "Installierte App. „Entfernen“ löscht sie vom Pi.";
         if (!th) _info.Text += "\nDiese Kachel hat keine Warnschwellen.";
+        var webApp = kind == "app" && _cur["app_kind"]?.GetValue<string>() == "web";
+        _appUrlCaption.Visible = _appUrl.Visible = webApp;
+        _appUrl.Text = webApp ? _cur["url"]?.GetValue<string>() ?? "" : "";
         _preview.Invalidate();
         PreviewSelect();
     }
@@ -310,9 +319,16 @@ sealed class EditorForm : Form
             if (_warn.Value > _crit.Value) { Say("„Warnung ab“ sollte kleiner sein als „Kritisch ab“.", true); return; }
         }
         if (_hidden.Checked != _cur["hidden"]!.GetValue<bool>()) ch["hidden"] = _hidden.Checked;
-        if (ch.Count == 0) { Say("Nichts geändert."); return; }
+        var newUrl = _appUrl.Visible ? _appUrl.Text.Trim() : null;
+        var urlChanged = newUrl != null && newUrl != (_cur["url"]?.GetValue<string>() ?? "");
+        if (ch.Count == 0 && !urlChanged) { Say("Nichts geändert."); return; }
         var id = _cur["id"]!.GetValue<string>();
-        var err = await _hub.ChangeTileAsync(id, ch);
+        if (urlChanged)
+        {
+            var uerr = await _hub.ChangeAppUrlAsync(id["app_".Length..], newUrl!);
+            if (uerr != null) { Say("Adresse: " + uerr, true); return; }
+        }
+        var err = ch.Count == 0 ? null : await _hub.ChangeTileAsync(id, ch);
         if (err != null) { Say("Fehler: " + err, true); return; }
         await LoadAsync(id);
         Say("Gespeichert – das Display ist schon aktuell.");
