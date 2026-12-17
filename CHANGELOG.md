@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.5
+- Denn's IPTV wird mit `DENNS_KIOSK=1` gestartet: ein IPTV-Build mit Kiosk-Modus laeuft dann im Vollbild ohne Titelleiste. Aeltere Builds ignorieren die Variable.
+
+## 0.7.5
+- Denn's IPTV wird mit `DENNS_KIOSK=1` gestartet; ein passender IPTV-Build zeigt dann keine Titelleiste und laeuft im Vollbild. Aeltere Builds ignorieren die Variable.
+
 ## 0.7.4
 - Ton ueber die Monitor-Lautsprecher: Installer und Updater erkennen den belegten HDMI-Anschluss und setzen die passende Soundkarte als Standard (`/etc/asound.conf`, eine vorhandene Datei bleibt unveraendert).
 

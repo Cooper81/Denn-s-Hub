@@ -49,6 +49,7 @@ APPS = [
     {"id": "iptv", "title": "Denn's IPTV", "icon": "tv", "colors": ["#22d3ee", "#ec4899"],
      "command": ["dbus-run-session", "--", "sh", "-c", IPTV_START],
      "requires": ["/opt/denns-iptv/denns_iptv", "dbus-run-session", "gnome-keyring-daemon"],
+     "env": {"DENNS_KIOSK": "1"},  # IPTV builds with kiosk mode: fullscreen, no title bar
      "description": "Live-TV, Filme und Serien", "hint": "Siehe Anleitung (IPTV auf dem Pi)"},
 ]
 
