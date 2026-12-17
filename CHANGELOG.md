@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.11.4
+- **Fix Ton ueber HDMI:** Das Skript fand die HDMI-Soundkarte nicht, weil der Kernel sie `vc4hdmi0` statt `vc4-hdmi-0` nennt (jetzt beides, mit Test anhand der echten Kartenliste eines Pi 4). Neu: `dennshub-audio.service` legt bei jedem Start die Tonausgabe auf den Monitor, falls noch keine `/etc/asound.conf` existiert; Installer, Image und Updater richten den Dienst ein.
+
 ## 0.11.3
 - **Web-Apps nachtraeglich aendern:** Im Hub-Editor zeigt die Kachel einer installierten Web-App ihre Adresse (URL); aendern, „Uebernehmen“, gilt ab dem naechsten Start der App. Neue Schnittstelle `PUT /api/apps/<id>` (Token noetig).
 

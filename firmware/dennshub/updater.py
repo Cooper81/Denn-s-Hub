@@ -257,7 +257,7 @@ def install(root: Path, new_version: str, app_dir: Path = APP_DIR, run: Callable
         if changed:
             run(["systemctl", "daemon-reload"])
             for unit in (root / "packaging" / "systemd").glob("*"):  # new timers/paths of this release
-                if unit.suffix in (".timer", ".path"):
+                if unit.suffix in (".timer", ".path") or unit.name == "dennshub-audio.service":
                     run(["systemctl", "enable", "--now", unit.name])
         if run(["systemctl", "restart", "dennshub.service"]) != 0 or not health(new_version):
             raise UpdateError("Neue Version startet nicht")

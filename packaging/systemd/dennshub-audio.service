@@ -1,0 +1,14 @@
+# Copyright (c) 2026 Cooper81 - MIT License
+# Every boot: if no /etc/asound.conf exists yet, make the HDMI output with the monitor the sound default.
+# Type=simple so it never delays the boot while it waits for the monitor to be detected.
+[Unit]
+Description=Denn's Hub: sound to the HDMI monitor
+After=sysinit.target
+
+[Service]
+Type=simple
+Environment=DENNSHUB_AUDIO_WAIT=60
+ExecStart=/opt/dennshub/scripts/setup-audio.sh
+
+[Install]
+WantedBy=multi-user.target

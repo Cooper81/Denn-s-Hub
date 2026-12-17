@@ -89,7 +89,7 @@ chmod 640 "$CONF_DIR/config.yaml"
 
 log "Dienste einrichten"
 install -m 644 "$SRC_DIR/packaging/systemd/dennshub.service" /etc/systemd/system/dennshub.service
-for unit in dennshub-update.service dennshub-update.timer dennshub-update.path dennshub-system.service dennshub-system.path dennshub-firstboot.service dennshub-setup.service; do
+for unit in dennshub-update.service dennshub-update.timer dennshub-update.path dennshub-system.service dennshub-system.path dennshub-firstboot.service dennshub-setup.service dennshub-audio.service; do
   install -m 644 "$SRC_DIR/packaging/systemd/$unit" "/etc/systemd/system/$unit"
 done
 sc daemon-reload
@@ -97,9 +97,10 @@ systemctl enable dennshub.service >/dev/null
 sc restart dennshub.service
 # daily update check (10:00) and "update now" requests from the hub / Windows companion
 if [[ $IMAGE -eq 1 ]]; then
-  systemctl enable dennshub-update.timer dennshub-update.path dennshub-system.path dennshub-firstboot.service dennshub-setup.service >/dev/null
+  systemctl enable dennshub-update.timer dennshub-update.path dennshub-system.path dennshub-firstboot.service dennshub-setup.service dennshub-audio.service >/dev/null
 else
   systemctl enable --now dennshub-update.timer dennshub-update.path >/dev/null
+  systemctl enable dennshub-audio.service >/dev/null   # sound to the HDMI monitor, decided at every boot
   # restart / reboot / power off requests from the editor (Windows companion)
   systemctl enable --now dennshub-system.path >/dev/null
 fi
