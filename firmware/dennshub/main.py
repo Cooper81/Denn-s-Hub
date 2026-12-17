@@ -9,6 +9,7 @@ import logging
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
@@ -17,6 +18,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
+from . import appinstall as inst
 from . import updater as upd
 from .apps import AppError, AppManager, tile_id as app_tile_id
 from .config import load_config
@@ -49,13 +51,23 @@ class TileChangeBody(BaseModel):
     hidden: bool | None = None
 
 
+class InstallBody(BaseModel):
+    kind: str                       # "web" | "binary"
+    title: str
+    url: str
+    sha256: str | None = None       # optional, strongly recommended for programs
+    entry: str | None = None        # optional start file inside an archive
+
+
 SYSTEM_ACTIONS = ("restart-hub", "reboot", "poweroff")
 
 
 def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=None, update_fetch=None,
-               app_popen=None) -> FastAPI:
+               app_popen=None, install_client=None) -> FastAPI:
     store = TileStore(cfg)
     apps = AppManager(cfg, popen=app_popen) if app_popen else AppManager(cfg)
+    installer = inst.Installer(cfg["data_dir"], client_factory=install_client)
+    bg_tasks: set = set()
     mock = cfg["mode"] == "mock"
     update_conf = cfg.get("updates", {})
     update_state = {"enabled": bool(update_conf.get("enabled")) and not mock, "current": __version__, "latest": None,
@@ -251,6 +263,11 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         """Changes from the touch display itself (loopback) need no token; from the network the token is required."""
         host = request.client.host if request.client else ""
         if host in ("127.0.0.1", "::1"):
+            # a web page opened on the Pi itself (e.g. a web app) must not be able to drive the hub: browsers always send
+            # Origin on cross-site requests, so anything not from the hub's own page is refused
+            origin = request.headers.get("origin")
+            if origin and urlsplit(origin).netloc != request.headers.get("host", ""):
+                raise HTTPException(403, "Anfrage von einer fremden Seite abgelehnt")
             return
         token = cfg["auth"]["token"]
         if token and hmac.compare_digest(authorization, f"Bearer {token}"):
@@ -273,12 +290,12 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
 
     # ---------- editor (Windows companion): tile settings, custom tiles, restart ----------
 
-    @app.get("/api/config/tiles", dependencies=[Depends(local_or_token)])
+    @app.get("/api/config/tiles", dependencies=[Depends(auth)])
     def get_tile_config():
         return {**store.editor_view(), "version": __version__,
                 "sources": {"proxmox": pve is not None, "homeassistant": ha is not None}}
 
-    @app.put("/api/config/tiles/{tile_id}", dependencies=[Depends(local_or_token)])
+    @app.put("/api/config/tiles/{tile_id}", dependencies=[Depends(auth)])
     async def put_tile_config(tile_id: str, body: TileChangeBody):
         changes = body.model_dump(exclude_unset=True)  # a value sent as null resets it to the default
         try:
@@ -293,7 +310,7 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         await broadcast()
         return {"ok": True}
 
-    @app.post("/api/config/tiles", dependencies=[Depends(local_or_token)])
+    @app.post("/api/config/tiles", dependencies=[Depends(auth)])
     async def post_custom_tile(spec: dict):
         try:
             tile = store.add_tile(spec)
@@ -305,9 +322,12 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         await broadcast()
         return JSONResponse({"id": tile["id"]}, status_code=201)
 
-    @app.delete("/api/config/tiles/{tile_id}", dependencies=[Depends(local_or_token)])
+    @app.delete("/api/config/tiles/{tile_id}", dependencies=[Depends(auth)])
     async def delete_custom_tile(tile_id: str):
         try:
+            if store.defs.get(tile_id, {}).get("kind") == "app":  # an installed app: remove its files too
+                await remove_installed_app(store.defs[tile_id]["app"])
+                return {"ok": True}
             store.remove_tile(tile_id)
         except KeyError:
             raise HTTPException(404, f"Unknown tile {tile_id}")
@@ -319,7 +339,7 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         await broadcast()
         return {"ok": True}
 
-    @app.post("/api/system/{action}", dependencies=[Depends(local_or_token)])
+    @app.post("/api/system/{action}", dependencies=[Depends(auth)])
     def post_system(action: str):
         """Asks the root helper (systemd path unit) to restart the hub or reboot/power off the Pi."""
         if action not in SYSTEM_ACTIONS:
@@ -357,7 +377,84 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
 
     @app.get("/api/apps")
     def get_apps():
-        return [{"id": a, "title": apps.apps[a].get("title", a), "running": apps.running(a)} for a in apps.apps]
+        return [{"id": a, "title": apps.apps[a].get("title", a), "running": apps.running(a),
+                 "installed": apps.is_installed(a)} for a in apps.apps]
+
+    # ---------- install apps from a URL (editor, token only) ----------
+
+    async def remove_installed_app(app_id: str) -> None:
+        try:
+            rec = await asyncio.to_thread(apps.unregister, app_id)
+        except AppError as exc:
+            raise HTTPException(exc.code, str(exc))
+        await asyncio.to_thread(installer.remove_files, rec)
+        tid = app_tile_id(app_id)
+        if tid in store.defs:
+            store.remove_tile(tid)
+        await broadcast()
+
+    async def run_install(rec: dict, url: str, sha256: str | None, entry: str | None) -> None:
+        try:
+            extra = await asyncio.to_thread(installer.install_binary, rec["id"], url, sha256, entry)
+            rec.update(extra)
+            apps.register(rec)
+            store.add_app_tile(rec["id"], rec["title"], rec["icon"], rec["colors"])
+            refresh_apps()
+            await broadcast()
+            installer.finish(rec["id"])
+            log.info("App %s installiert", rec["id"])
+        except inst.InstallError as exc:
+            installer.fail(str(exc))
+        except (AppError, TileError) as exc:
+            await asyncio.to_thread(installer.remove_files, rec)
+            apps.records = [r for r in apps.records if r["id"] != rec["id"]]
+            apps.apps.pop(rec["id"], None)
+            installer.fail(str(exc))
+        except Exception:
+            log.exception("App-Installation fehlgeschlagen")
+            installer.fail("Unerwarteter Fehler (siehe Log)")
+
+    @app.post("/api/apps/install", dependencies=[Depends(auth)])
+    async def post_app_install(body: InstallBody):
+        try:
+            title = body.title.strip()
+            if not 1 <= len(title) <= 40:
+                raise inst.InstallError("Titel: 1 bis 40 Zeichen")
+            if body.kind not in ("web", "binary"):
+                raise inst.InstallError("Unbekannte Art")
+            url = inst.validate_url(body.url)
+            sha = inst.validate_sha256(body.sha256)
+            app_id = inst.make_app_id(title, set(apps.apps) | {t[4:] for t in store.defs if t.startswith("app_")})
+            rec = {"id": app_id, "title": title, "kind": body.kind, "icon": "apps", "colors": ["#22d3ee", "#8b5cf6"]}
+            if body.kind == "web":
+                rec["url"] = url
+                apps.register(rec)
+                try:
+                    store.add_app_tile(app_id, title)
+                except TileError as exc:
+                    apps.unregister(app_id)
+                    raise inst.InstallError(str(exc))
+                refresh_apps()
+                await broadcast()
+                return JSONResponse({"id": app_id, "state": "done"}, status_code=201)
+            installer.begin("Starte …")
+        except inst.InstallError as exc:
+            raise HTTPException(409 if installer.busy else 422, str(exc))
+        except AppError as exc:
+            raise HTTPException(exc.code, str(exc))
+        task = asyncio.create_task(run_install(rec, url, sha, (body.entry or "").strip() or None))
+        bg_tasks.add(task)
+        task.add_done_callback(bg_tasks.discard)
+        return JSONResponse({"id": app_id, "state": "running"}, status_code=202)
+
+    @app.get("/api/apps/install/status")
+    def get_install_status():
+        return installer.status
+
+    @app.delete("/api/apps/{app_id}", dependencies=[Depends(auth)])
+    async def delete_app(app_id: str):
+        await remove_installed_app(app_id)
+        return {"ok": True}
 
     @app.post("/api/apps/stop", dependencies=[Depends(local_or_token)])
     async def post_apps_stop():

@@ -123,6 +123,10 @@ public sealed class HubClient : IDisposable
     public Task<(JsonNode? Body, string? Error)> AddTileAsync(JsonObject spec) => SendAsync(HttpMethod.Post, "/api/config/tiles", spec);
     public async Task<string?> DeleteTileAsync(string id) => (await SendAsync(HttpMethod.Delete, $"/api/config/tiles/{Uri.EscapeDataString(id)}")).Error;
 
+    /// <summary>kind: web | binary. Web apps are done at once; programs install in the background (see GetInstallStatusAsync).</summary>
+    public Task<(JsonNode? Body, string? Error)> InstallAppAsync(JsonObject spec) => SendAsync(HttpMethod.Post, "/api/apps/install", spec);
+    public Task<(JsonNode? Body, string? Error)> GetInstallStatusAsync() => SendAsync(HttpMethod.Get, "/api/apps/install/status");
+
     /// <summary>action: restart-hub | reboot | poweroff</summary>
     public async Task<string?> SystemAsync(string action) => (await SendAsync(HttpMethod.Post, $"/api/system/{action}")).Error;
 

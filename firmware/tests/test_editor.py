@@ -31,9 +31,24 @@ def client(tmp_path):
 
 def test_editor_requires_token_from_the_network(tmp_path):
     with client(tmp_path) as c:
-        assert c.get("/api/config/tiles").status_code == 403
+        assert c.get("/api/config/tiles").status_code == 401
         assert c.get("/api/config/tiles", headers=AUTH).status_code == 200
-        assert c.post("/api/system/reboot").status_code == 403
+        assert c.post("/api/system/reboot").status_code == 401
+
+
+def test_editor_and_system_need_the_token_even_on_the_display_itself(tmp_path):
+    # a web page opened on the Pi (loopback) must not be able to restart the Pi or change tiles
+    with TestClient(create_app(make_cfg(tmp_path)), client=("127.0.0.1", 5000)) as c:
+        assert c.post("/api/system/reboot").status_code == 401
+        assert c.get("/api/config/tiles").status_code == 401
+        assert c.post("/api/apps/install", json={"kind": "web", "title": "x", "url": "https://a.b"}).status_code == 401
+
+
+def test_foreign_origin_is_refused_on_the_display_itself(tmp_path):
+    with TestClient(create_app(make_cfg(tmp_path)), client=("127.0.0.1", 5000), base_url="http://127.0.0.1:8080") as c:
+        assert c.post("/api/display", json={"on": True}, headers={"Origin": "https://evil.example"}).status_code == 403
+        assert c.post("/api/display", json={"on": True}, headers={"Origin": "http://127.0.0.1:8080"}).status_code == 200
+        assert c.post("/api/display", json={"on": True}).status_code == 200  # the kiosk page itself
 
 
 def test_rename_recolor_thresholds_and_reset(tmp_path):

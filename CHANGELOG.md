@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+- **Apps per URL installieren** (Editor > „App installieren …“): Web-Apps (Webseite als Kachel) und Linux-arm64-Programme (Download durch den Pi mit optionaler SHA-256-Pruefsumme, Architektur-Pruefung, sicheres Entpacken, ohne Admin-Rechte im Datenordner). Installierte Apps lassen sich im Editor wieder entfernen.
+- **Sicherheit:** Editor-, System- und Installations-Schnittstellen verlangen immer das Token (auch von `127.0.0.1`); Anfragen mit fremdem `Origin` an die Display-Schnittstellen werden abgewiesen, damit eine Webseite auf dem Pi den Hub nicht steuern kann.
+
 ## 0.8.1
 - **Live-Vorschau im Hub-Editor:** Der Editor zeigt das Dashboard so, wie es auf dem Display aussieht, mit laufenden Werten. Kachel anklicken waehlt sie zum Bearbeiten, mit der Maus ziehen aendert die Reihenfolge, Aenderungen an Titel, Farbe oder Sichtbarkeit erscheinen sofort. Braucht die WebView2-Runtime (in Windows 11 enthalten); ohne sie arbeitet der Editor wie bisher ohne Vorschau.
 - Hub: neuer Editor-Modus der Web-Oberflaeche (`/?editor=1`); die Vorschau schickt das Token nur im Header, nie in der Adresse.

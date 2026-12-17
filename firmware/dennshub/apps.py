@@ -15,6 +15,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from . import appinstall as inst
+
 log = logging.getLogger("dennshub.apps")
 
 
@@ -37,6 +39,15 @@ class AppManager:
         self._procs: dict[str, subprocess.Popen] = {}
         self._last_exit: dict[str, tuple[int, float]] = {}
         self._log_dir = Path(cfg.get("data_dir", "./data"))
+        # apps installed from the editor (data_dir/apps.json); the command line is rebuilt here from the record
+        self.records = [r for r in inst.load_records(self._log_dir) if r["id"] not in self.apps]
+        for rec in list(self.records):
+            app = inst.build_app(rec, self._log_dir)
+            if app is None:
+                log.error("Ignoring invalid installed app %r", rec.get("id"))
+                self.records.remove(rec)
+            else:
+                self.apps[rec["id"]] = app
 
     # ---------- state ----------
 
@@ -84,6 +95,34 @@ class AppManager:
                         details=[{"label": "Fehlt", "value": missing}, {"label": "Hinweis", "value": app.get("hint", "Siehe Anleitung")}])
         return dict(value=0, unit="", percent=None, text="Starten", sub=desc or "Antippen zum Starten", level="ok", details=[
             {"label": "Programm", "value": app["command"][0]}])
+
+    # ---------- installed apps ----------
+
+    def is_installed(self, app_id: str) -> bool:
+        return any(r["id"] == app_id for r in self.records)
+
+    def register(self, rec: dict) -> dict:
+        """Adds (or replaces) an installed app and remembers it."""
+        if rec["id"] in self.apps and not self.is_installed(rec["id"]):
+            raise AppError("Diese ID gehoert zu einer App aus config.yaml", 409)
+        app = inst.build_app(rec, self._log_dir)
+        if app is None:
+            raise AppError("Ungueltiger App-Eintrag", 422)
+        self.records = [r for r in self.records if r["id"] != rec["id"]] + [rec]
+        self.apps[rec["id"]] = app
+        inst.save_records(self._log_dir, self.records)
+        return app
+
+    def unregister(self, app_id: str) -> dict:
+        rec = next((r for r in self.records if r["id"] == app_id), None)
+        if rec is None:
+            raise AppError("Nur installierte Apps lassen sich entfernen (Apps aus config.yaml nicht)", 409)
+        self.stop(app_id)
+        self.records = [r for r in self.records if r["id"] != app_id]
+        self.apps.pop(app_id, None)
+        self._last_exit.pop(app_id, None)
+        inst.save_records(self._log_dir, self.records)
+        return rec
 
     # ---------- actions ----------
 

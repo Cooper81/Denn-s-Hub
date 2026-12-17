@@ -1,0 +1,241 @@
+# Copyright (c) 2026 Cooper81 - MIT License
+"""Install apps from a URL: web apps, programs (download, checksum, arm64 check, safe extract), removal, safety."""
+import copy
+import hashlib
+import io
+import tarfile
+import time
+import zipfile
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+import dennshub.appinstall as inst
+from dennshub.config import DEFAULTS
+from dennshub.main import create_app
+
+TOKEN = "t0ken"
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+
+
+def elf(machine=183, appimage=False):
+    head = bytearray(b"\x7fELF" + bytes([2, 1, 1, 0]))
+    head += (b"AI\x02" + b"\x00" * 5) if appimage else b"\x00" * 8
+    head += b"\x02\x00" + machine.to_bytes(2, "little") + b"\x00" * 40
+    return bytes(head)
+
+
+def tar_bytes(files: dict, links: dict | None = None) -> bytes:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        for name, (data, mode) in files.items():
+            info = tarfile.TarInfo(name)
+            info.size, info.mode = len(data), mode
+            tf.addfile(info, io.BytesIO(data))
+        for name, target in (links or {}).items():
+            info = tarfile.TarInfo(name)
+            info.type, info.linkname = tarfile.SYMTYPE, target
+            tf.addfile(info)
+    return buf.getvalue()
+
+
+def zip_bytes(files: dict) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for name, data in files.items():
+            zf.writestr(name, data)
+    return buf.getvalue()
+
+
+def make_client(tmp_path, served: dict):
+    """Hub whose downloads come from `served` {url: bytes} instead of the internet."""
+    def handler(request: httpx.Request):
+        body = served.get(str(request.url))
+        return httpx.Response(200, content=body) if body is not None else httpx.Response(404)
+
+    cfg = copy.deepcopy(DEFAULTS)
+    cfg.update(data_dir=str(tmp_path), auth={"token": TOKEN})
+    factory = lambda: httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
+    return TestClient(create_app(cfg, install_client=factory), client=("10.0.0.5", 5000))
+
+
+def wait_done(c, seconds=10):
+    end = time.time() + seconds
+    while time.time() < end:
+        st = c.get("/api/apps/install/status").json()
+        if st["state"] in ("done", "error"):
+            return st
+        time.sleep(0.05)
+    raise AssertionError("install did not finish")
+
+
+def tile_ids(c):
+    return [t["id"] for t in c.get("/api/tiles").json()["tiles"]]
+
+
+# ---------- web apps ----------
+
+def test_web_app_becomes_a_tile_and_survives_restart(tmp_path):
+    with make_client(tmp_path, {}) as c:
+        r = c.post("/api/apps/install", headers=AUTH, json={"kind": "web", "title": "Home Assistant", "url": "http://192.168.2.50:8123"})
+        assert r.status_code == 201 and r.json()["id"] == "home-assistant"
+        assert "app_home-assistant" in tile_ids(c)
+        app = next(a for a in c.get("/api/apps").json() if a["id"] == "home-assistant")
+        assert app["installed"] is True
+    with make_client(tmp_path, {}) as c2:
+        assert "app_home-assistant" in tile_ids(c2)
+        assert c2.delete("/api/apps/home-assistant", headers=AUTH).status_code == 200
+        assert "app_home-assistant" not in tile_ids(c2)
+    with make_client(tmp_path, {}) as c3:
+        assert "app_home-assistant" not in tile_ids(c3)
+
+
+def test_web_app_command_is_built_by_the_hub_from_the_url_only(tmp_path):
+    rec = {"id": "wetter", "title": "Wetter", "kind": "web", "url": "https://wetter.example/de"}
+    app = inst.build_app(rec, tmp_path)
+    assert "--app=https://wetter.example/de" in app["command"] and "--kiosk" not in app["command"]
+    assert f"--user-data-dir={tmp_path / 'webapps' / 'wetter'}" in app["command"]
+    # a record cannot smuggle in its own command
+    rec2 = {**rec, "command": ["rm", "-rf", "/"], "url": "javascript:alert(1)"}
+    assert inst.build_app(rec2, tmp_path) is None
+
+
+@pytest.mark.parametrize("url", ["", "ftp://x.y/f", "javascript:alert(1)", "file:///etc/passwd", "https://u:p@x.y", "https://x.y/a b",
+                                 "--no-sandbox", "https://" + "a" * 600])
+def test_bad_urls_are_rejected(tmp_path, url):
+    with make_client(tmp_path, {}) as c:
+        for kind in ("web", "binary"):
+            assert c.post("/api/apps/install", headers=AUTH, json={"kind": kind, "title": "x", "url": url}).status_code == 422
+
+
+def test_install_needs_the_token(tmp_path):
+    with make_client(tmp_path, {}) as c:
+        assert c.post("/api/apps/install", json={"kind": "web", "title": "x", "url": "https://a.b"}).status_code == 401
+        assert c.delete("/api/apps/iptv").status_code == 401
+
+
+def test_apps_from_config_cannot_be_removed(tmp_path):
+    with make_client(tmp_path, {}) as c:
+        assert c.delete("/api/apps/iptv", headers=AUTH).status_code == 409
+        assert c.delete("/api/config/tiles/app_iptv", headers=AUTH).status_code == 409
+
+
+# ---------- programs ----------
+
+def test_single_arm64_program_installs_and_is_removed_with_its_files(tmp_path):
+    data = elf()
+    url = "https://example.org/tool-arm64"
+    with make_client(tmp_path, {url: data}) as c:
+        r = c.post("/api/apps/install", headers=AUTH, json={"kind": "binary", "title": "Tool", "url": url,
+                                                           "sha256": hashlib.sha256(data).hexdigest()})
+        assert r.status_code == 202
+        assert wait_done(c)["state"] == "done"
+        assert (tmp_path / "apps" / "tool" / "app").is_file()
+        assert "app_tool" in tile_ids(c)
+        assert not (tmp_path / "tmp" / "download.bin").exists()
+        assert c.delete("/api/apps/tool", headers=AUTH).status_code == 200
+        assert not (tmp_path / "apps" / "tool").exists()
+
+
+def test_wrong_checksum_installs_nothing(tmp_path):
+    url = "https://example.org/x"
+    with make_client(tmp_path, {url: elf()}) as c:
+        c.post("/api/apps/install", headers=AUTH, json={"kind": "binary", "title": "X", "url": url, "sha256": "0" * 64})
+        st = wait_done(c)
+        assert st["state"] == "error" and "Pruefsumme" in st["message"]
+        assert not (tmp_path / "apps" / "x").exists() and "app_x" not in tile_ids(c)
+
+
+def test_program_for_the_wrong_architecture_is_refused(tmp_path):
+    url = "https://example.org/x86"
+    with make_client(tmp_path, {url: elf(machine=62)}) as c:  # x86-64
+        c.post("/api/apps/install", headers=AUTH, json={"kind": "binary", "title": "X86", "url": url})
+        st = wait_done(c)
+        assert st["state"] == "error" and "arm64" in st["message"]
+
+
+def test_appimage_gets_the_extract_and_run_switch(tmp_path):
+    url = "https://example.org/a.AppImage"
+    with make_client(tmp_path, {url: elf(appimage=True)}) as c:
+        c.post("/api/apps/install", headers=AUTH, json={"kind": "binary", "title": "Img", "url": url})
+        assert wait_done(c)["state"] == "done"
+    from dennshub.apps import AppManager
+    cfg = copy.deepcopy(DEFAULTS); cfg["data_dir"] = str(tmp_path)
+    assert AppManager(cfg).apps["img"]["env"] == {"APPIMAGE_EXTRACT_AND_RUN": "1"}
+
+
+def test_archive_with_one_top_folder_and_autodetected_start_file(tmp_path):
+    url = "https://example.org/player.tar.gz"
+    arc = tar_bytes({"player/player": (elf(), 0o755), "player/lib/libx.so": (elf(), 0o755), "player/readme.txt": (b"hi", 0o644)})
+    with make_client(tmp_path, {url: arc}) as c:
+        c.post("/api/apps/install", headers=AUTH, json={"kind": "binary", "title": "Player", "url": url})
+        assert wait_done(c)["state"] == "done"
+        assert (tmp_path / "apps" / "player" / "player").is_file()
+        rec = next(r for r in inst.load_records(tmp_path) if r["id"] == "player")
+        assert rec["entry"] == "player"
+
+
+def test_archive_with_several_programs_asks_for_the_start_file(tmp_path):
+    url = "https://example.org/two.zip"
+    arc = tar_bytes({"a/one": (elf(), 0o755), "a/two": (elf(), 0o755)})
+    with make_client(tmp_path, {url: arc}) as c:
+        c.post("/api/apps/install", headers=AUTH, json={"kind": "binary", "title": "Spiel", "url": url})
+        st = wait_done(c)
+        assert st["state"] == "error" and "Startdatei" in st["message"]
+        c.post("/api/apps/install", headers=AUTH, json={"kind": "binary", "title": "Spiel", "url": url, "entry": "two"})
+        assert wait_done(c)["state"] == "done"
+
+
+@pytest.mark.parametrize("make", [
+    lambda: tar_bytes({"../evil": (b"x", 0o644)}),
+    lambda: tar_bytes({"/etc/evil": (b"x", 0o644)}),
+    lambda: tar_bytes({"ok/file": (b"x", 0o644)}, links={"ok/link": "../../../etc/passwd"}),
+    lambda: zip_bytes({"../evil": b"x"}),
+])
+def test_unsafe_archives_are_refused(tmp_path, make):
+    url = "https://example.org/bad"
+    with make_client(tmp_path, {url: make()}) as c:
+        c.post("/api/apps/install", headers=AUTH, json={"kind": "binary", "title": "Bad", "url": url})
+        assert wait_done(c)["state"] == "error"
+        assert not (tmp_path / "evil").exists() and not (tmp_path.parent / "evil").exists()
+        assert not (tmp_path / "apps" / "bad").exists()
+
+
+def test_start_file_hint_cannot_leave_the_program_folder(tmp_path):
+    url = "https://example.org/p.tar.gz"
+    arc = tar_bytes({"p/run": (elf(), 0o755)})
+    with make_client(tmp_path, {url: arc}) as c:
+        c.post("/api/apps/install", headers=AUTH, json={"kind": "binary", "title": "P", "url": url, "entry": "../../etc/passwd"})
+        assert wait_done(c)["state"] == "error"
+
+
+def test_download_errors_and_size_limit(tmp_path, monkeypatch):
+    with make_client(tmp_path, {}) as c:
+        c.post("/api/apps/install", headers=AUTH, json={"kind": "binary", "title": "Gone", "url": "https://example.org/404"})
+        assert "404" in wait_done(c)["message"]
+    monkeypatch.setattr(inst, "MAX_DOWNLOAD", 100)
+    url = "https://example.org/big"
+    with make_client(tmp_path, {url: elf() + b"\x00" * 500}) as c:
+        c.post("/api/apps/install", headers=AUTH, json={"kind": "binary", "title": "Big", "url": url})
+        assert "zu gross" in wait_done(c)["message"]
+
+
+def test_only_one_install_at_a_time(tmp_path):
+    installer = inst.Installer(tmp_path)
+    installer.begin("x")
+    with pytest.raises(inst.InstallError):
+        installer.begin("y")
+
+
+def test_broken_registry_file_is_ignored(tmp_path):
+    (tmp_path / "apps.json").write_text("{kaputt")
+    assert inst.load_records(tmp_path) == []
+    (tmp_path / "apps.json").write_text('[{"id": "../x", "kind": "web", "url": "https://a.b"}, {"id": "ok", "kind": "web", "url": "https://a.b"}]')
+    assert [r["id"] for r in inst.load_records(tmp_path)] == ["ok"]
+
+
+def test_installed_app_cannot_take_the_id_of_a_config_app(tmp_path):
+    with make_client(tmp_path, {}) as c:
+        r = c.post("/api/apps/install", headers=AUTH, json={"kind": "web", "title": "Denn's IPTV", "url": "https://a.b"})
+        assert r.status_code == 201 and r.json()["id"] != "iptv"

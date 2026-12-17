@@ -42,16 +42,18 @@ sealed class EditorForm : Form
         // top bar
         var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(W(12), W(10), W(12), W(4)), WrapContents = true };
         var add = Theme.MakeButton(this, "Neue Kachel …", Theme.Cyan, 140);
+        var addApp = Theme.MakeButton(this, "App installieren …", Theme.Violet, 160);
         var reload = Theme.MakeButton(this, "Neu laden", Theme.Surface, 100);
         var restart = Theme.MakeButton(this, "Hub neu starten", Theme.Surface, 150);
         var reboot = Theme.MakeButton(this, "Pi neu starten", Theme.Surface, 130);
         var off = Theme.MakeButton(this, "Pi ausschalten", Theme.Pink, 130);
         add.Click += async (_, _) => await AddAsync();
+        addApp.Click += async (_, _) => await InstallAppAsync();
         reload.Click += async (_, _) => await LoadAsync(_cur?["id"]?.GetValue<string>());
         restart.Click += async (_, _) => await SystemAsync("restart-hub", "Den Hub-Dienst auf dem Pi neu starten? Das Display ist dabei kurz ohne Daten (ca. 10 Sekunden).");
         reboot.Click += async (_, _) => await SystemAsync("reboot", "Den Raspberry Pi neu starten? Das dauert etwa eine Minute.");
         off.Click += async (_, _) => await SystemAsync("poweroff", "Den Raspberry Pi ausschalten?\n\nDanach startet er erst wieder, wenn du ihn vom Strom trennst und neu ansteckst (oder den Strom schaltest).");
-        top.Controls.AddRange(new Control[] { add, reload, restart, reboot, off });
+        top.Controls.AddRange(new Control[] { add, addApp, reload, restart, reboot, off });
 
         // status bar
         var bottom = new Panel { Dock = DockStyle.Bottom, Height = W(32), Padding = new Padding(W(14), W(6), 0, 0) };
@@ -266,6 +268,7 @@ sealed class EditorForm : Form
                 ? $"Eigene Kachel – Quelle auf diesem PC: {(src.Type == "disk" ? "Laufwerk " + src.Arg + ":" : src.Arg)}"
                 : "Eigene Kachel. Entfernen löscht sie vom Hub."
             : $"Eingebaute Kachel „{def}“ – lässt sich ausblenden, aber nicht löschen.";
+        if (custom && kind == "app") _info.Text = "Installierte App. „Entfernen“ löscht sie vom Pi.";
         if (!th) _info.Text += "\nDiese Kachel hat keine Warnschwellen.";
         _preview.Invalidate();
         PreviewSelect();
@@ -327,12 +330,16 @@ sealed class EditorForm : Form
     {
         if (_hub == null || _cur == null || !_cur["custom"]!.GetValue<bool>()) return;
         var id = _cur["id"]!.GetValue<string>();
-        if (MessageBox.Show(this, $"Die Kachel „{_cur["title"]}“ vom Hub entfernen?", "Kachel entfernen", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        var isApp = _cur["kind"]?.GetValue<string>() == "app";
+        var question = isApp
+            ? $"Die App „{_cur["title"]}“ vom Pi entfernen? Das Programm und seine Daten werden gelöscht."
+            : $"Die Kachel „{_cur["title"]}“ vom Hub entfernen?";
+        if (MessageBox.Show(this, question, isApp ? "App entfernen" : "Kachel entfernen", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         var err = await _hub.DeleteTileAsync(id);
         if (err != null) { Say("Fehler: " + err, true); return; }
         if (_cfg.PcValues.Remove(id)) ConfigChanged = true;
         await LoadAsync(null);
-        Say("Kachel entfernt.");
+        Say(isApp ? "App entfernt." : "Kachel entfernt.");
     }
 
     async Task AddAsync()
@@ -347,6 +354,15 @@ sealed class EditorForm : Form
         if (dlg.PcSource != null) { _cfg.PcValues[id] = dlg.PcSource; ConfigChanged = true; }
         await LoadAsync(id);
         Say(dlg.PcSource != null ? "Kachel angelegt – der Wert kommt in wenigen Sekunden von diesem PC." : "Kachel angelegt – der Wert erscheint nach der nächsten Abfrage.");
+    }
+
+    async Task InstallAppAsync()
+    {
+        if (_hub == null) return;
+        using var dlg = new AppInstallForm(_hub);
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
+        await LoadAsync(dlg.AppId != null ? "app_" + dlg.AppId : null);
+        Say("App installiert – die Kachel ist auf der Seite „Apps“.");
     }
 
     async Task SystemAsync(string action, string question)

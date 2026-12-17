@@ -192,7 +192,7 @@ def test_api_launch_needs_token_from_the_network_and_works_on_the_display(tmp_pa
         assert net.post("/api/apps/iptv/launch", headers=auth).status_code == 409  # already running
         tiles = {t["id"]: t for t in net.get("/api/tiles").json()["tiles"]}
         assert tiles["app_iptv"]["text"] == "Läuft" and tiles["app_iptv"]["action"] == "launch"
-        assert net.get("/api/apps").json() == [{"id": "iptv", "title": "Denn's IPTV", "running": True}]
+        assert net.get("/api/apps").json() == [{"id": "iptv", "title": "Denn's IPTV", "running": True, "installed": False}]
         assert net.post("/api/apps/stop", headers=auth).json() == {"stopped": ["iptv"]}
     popen2 = Popen()
     with TestClient(hub(tmp_path, popen2), client=("127.0.0.1", 5000)) as local:

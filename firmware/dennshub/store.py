@@ -56,7 +56,8 @@ class TileStore:
             return
         for spec in saved.get("custom", []):
             try:
-                self._insert_custom(self._clean_custom(spec, spec.get("id")), save=False)
+                clean = self._clean_app(spec) if spec.get("kind") == "app" else self._clean_custom(spec, spec.get("id"))
+                self._insert_custom(clean, save=False)
             except (TileError, KeyError, AttributeError, TypeError) as exc:
                 log.error("Ignoring custom tile %r (%s)", spec, exc)
         for tid, ov in (saved.get("overrides") or {}).items():
@@ -159,6 +160,27 @@ class TileStore:
             if "min" in out and "max" in out and out["max"] <= out["min"]:
                 raise TileError("max muss groesser als min sein")
         return out
+
+    def _clean_app(self, spec: dict) -> dict:
+        """Tile of an app installed from the editor (launches it like the apps from config.yaml)."""
+        app_id = str(spec.get("app", ""))
+        if not re.fullmatch(r"[a-z0-9-]{1,30}", app_id) or spec.get("id") != f"app_{app_id}":
+            raise TileError("App-ID ungueltig")
+        if not any(p["id"] == "apps" for p in self.pages):
+            raise TileError("Die Seite „Apps“ fehlt in der Konfiguration")
+        base = self._clean_changes({k: spec[k] for k in ("title", "colors", "icon") if spec.get(k) is not None})
+        return {"id": spec["id"], "page": "apps", "kind": "app", "source": "app", "action": "launch", "app": app_id,
+                "title": base.get("title", app_id), "icon": base.get("icon", "apps"),
+                "colors": base.get("colors", ["#22d3ee", "#8b5cf6"]), "warn": 101, "crit": 101}
+
+    def add_app_tile(self, app_id: str, title: str, icon: str = "apps", colors: list[str] | None = None) -> None:
+        spec = {"id": f"app_{app_id}", "app": app_id, "title": title, "icon": icon}
+        if colors:
+            spec["colors"] = colors
+        clean = self._clean_app(spec)
+        if clean["id"] in self.defs:
+            return  # reinstall of the same app keeps its tile
+        self._insert_custom(clean)
 
     def _insert_custom(self, spec: dict, save: bool = True) -> None:
         tid = spec["id"]

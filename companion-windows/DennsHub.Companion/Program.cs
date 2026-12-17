@@ -14,6 +14,7 @@ static class Program
         if (args.Contains("--once")) return RunOnce(args).GetAwaiter().GetResult();
         if (args.Contains("--shot")) return Shot(args);
         if (args.Contains("--shot-editor")) return ShotEditor(args);
+        if (args.Contains("--shot-dialog")) return ShotDialog(args);
         if (args.Contains("--selftest")) { AttachConsole(-1); return UpdateService.SelfTest(); }
 
         // Only one tray instance. After an admin restart the old instance may still be closing: wait a moment.
@@ -42,6 +43,23 @@ static class Program
         var path = i + 1 < args.Length ? args[i + 1] : "settings.png";
         ApplicationConfiguration.Initialize();
         using var f = new SettingsForm(new AppConfig { Url = "http://192.168.1.30:8080" });
+        f.Show();
+        Application.DoEvents();
+        using var bmp = new Bitmap(f.Width, f.Height);
+        f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height));
+        bmp.Save(path);
+        return 0;
+    }
+
+    /// <summary>Dev helper: renders a dialog to a PNG. Usage: --shot-dialog add|install out.png</summary>
+    static int ShotDialog(string[] args)
+    {
+        var i = Array.IndexOf(args, "--shot-dialog");
+        var which = args[i + 1]; var path = args[i + 2];
+        ApplicationConfiguration.Initialize();
+        using Form f = which == "add"
+            ? new AddTileForm(new[] { ("pc", "PC"), ("proxmox", "Proxmox"), ("apps", "Apps") })
+            : new AppInstallForm(new HubClient("http://127.0.0.1:1", "x"));
         f.Show();
         Application.DoEvents();
         using var bmp = new Bitmap(f.Width, f.Height);

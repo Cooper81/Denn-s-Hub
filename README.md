@@ -100,6 +100,15 @@ Im Tray-Menü des Companions: **Kacheln bearbeiten (Hub-Editor) …**. Dort kann
 
 Oben im Editor siehst du eine **Live-Vorschau** des Dashboards: Kachel anklicken wählt sie aus, mit der Maus ziehen ändert die Reihenfolge (braucht die WebView2-Runtime von Windows). Änderungen gelten sofort auf dem Display. Die Einstellungen liegen auf dem Pi in `/var/lib/dennshub/tiles.json`, die Reihenfolge wie bisher in `layout.json`. Für Home-Assistant-Kacheln trägst du in `/etc/dennshub/config.yaml` unter `homeassistant:` Adresse und einen *Long-Lived Access Token* selbst ein (Profil → Sicherheit). Die Quellen der PC-Wert-Kacheln bleiben auf dem PC (`%APPDATA%\DennsHub\companion.json`); der Hub kann dem Companion keine Dateien zum Lesen vorgeben. Neustart und Ausschalten laufen über einen kleinen Root-Dienst (`dennshub-system.path`), der nur diese drei festen Aktionen kennt.
 
+## Apps per URL installieren
+
+Im Editor: **App installieren …**. Zwei Arten:
+
+- **Web-App:** Eine Webseite (z. B. Home Assistant, Wetter, YouTube) wird als Kachel auf der Seite „Apps“ angelegt. Es wird nichts installiert; die Seite öffnet sich im eigenen Chromium-Fenster. Zum Beenden das **X oben rechts** antippen (Notausgang: Companion-Menü „App auf dem Pi-Display beenden“ oder der Home-Assistant-Knopf „Apps beenden“).
+- **Linux-Programm (arm64):** Der Pi lädt die Datei von der URL (`.tar.gz`, `.tar.xz`, `.zip` oder ein einzelnes arm64-Programm wie ein AppImage), prüft sie und legt eine Kachel an. Gib wenn möglich die **SHA-256-Prüfsumme** an; der Pi verwirft die Datei, wenn sie nicht stimmt. Enthält ein Archiv mehrere Programme, nennst du die Startdatei.
+
+Sicherheit: Installierte Programme liegen im Datenordner des Hub-Benutzers (`/var/lib/dennshub/apps`) und laufen **ohne Admin-Rechte**. Der Pi prüft die Architektur (nur aarch64), entpackt Archive mit Pfad- und Linkprüfung und begrenzt die Größe (700 MB). Die Startzeile baut der Hub selbst; über die Schnittstelle kann man keine eigenen Befehle einschleusen. Installieren und Entfernen geht nur mit dem Token (nicht am Display), und Anfragen fremder Webseiten werden abgewiesen. Installiere nur Programme aus Quellen, denen du vertraust. Fehlende Programme (z. B. Bibliotheken) siehst du im Protokoll `/var/lib/dennshub/app-<id>.log`. Entfernen: Kachel im Editor wählen → „Entfernen“ (löscht auch die Dateien).
+
 ## Apps (z. B. Denn's IPTV)
 
 Neben „PC“ und „Proxmox“ gibt es die Seite **Apps** mit einer Kachel pro Programm. Ein Tipp startet die App im Vollbild über dem Dashboard; beendest du sie, ist das Dashboard wieder da. Tippst du die Kachel einer laufenden App noch einmal an, wird sie beendet.
