@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="250" height="48" viewBox="0 0 250 48" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">
-<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#0e9db5"/><stop offset=".5" stop-color="#7c4deb"/><stop offset="1" stop-color="#d6337f"/></linearGradient></defs>
-<rect x=".5" y=".5" width="249" height="47" rx="14" fill="url(#g)"/>
-<text x="125.0" y="30" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="700">Image zum Flashen laden</text>
-</svg>

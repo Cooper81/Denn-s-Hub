@@ -1,76 +1,76 @@
-<p align="center"><img src="docs/banner.svg" alt="Denn's Hub – Dein Dashboard für Pi, PC und Proxmox" width="100%"></p>
+<div align="center">
+
+<img src="firmware/web/assets/logo.webp" alt="Logo von Denn's Hub" width="220">
 
 # Denn's Hub
 
-<p align="center">
-  <a href="https://github.com/Cooper81/Denn-s-Hub/releases/download/v0.11.4/DennsHub-v0.11.4-pi4.img.xz"><img src="docs/btn-image.svg" alt="Image zum Flashen laden"></a>
-  <a href="https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/DennsHubCompanion-win-x64.zip"><img src="docs/btn-companion.svg" alt="Companion für Windows"></a>
-  <a href="https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/dennshub-pi.tar.gz"><img src="docs/btn-software.svg" alt="Nur die Hub-Software"></a>
-  <a href="https://cooper81.github.io/Denn-s-Hub/"><img src="docs/btn-homepage.svg" alt="Homepage"></a>
-</p>
+**Dein Dashboard für Pi, PC und Proxmox.**
 
-<p align="center">
-  <a href="https://github.com/Cooper81/Denn-s-Hub/actions/workflows/ci.yml"><img src="https://github.com/Cooper81/Denn-s-Hub/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/Cooper81/Denn-s-Hub/releases/latest"><img src="https://img.shields.io/github/v/release/Cooper81/Denn-s-Hub" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-blue.svg" alt="Lizenz: MIT"></a>
-</p>
+Ein Touch-Display für den Raspberry Pi: PC-Werte, Claude-Nutzung und dein Proxmox-Server als Kacheln.
+Mit Apps, Home Assistant, Editor am PC und sicherem Auto-Update.
 
-Touch-Dashboard für den Raspberry Pi: PC-Werte (CPU, RAM, Festplatten, Temperatur, GPU, Netzwerk), Claude-Nutzung, Proxmox-Server und Pi-Status als Kacheln. Tippen auf eine Kachel öffnet die Detailansicht mit Verlauf. Seiten zum Wischen, Apps, Display per Home Assistant schaltbar, Auto-Update.
+`PC` · `PROXMOX` · `APPS`
 
-> Status: **Beta** – läuft auf Raspberry Pi 4 mit Display-H 10,1".
+[![Neueste Version](https://img.shields.io/github/v/release/Cooper81/Denn-s-Hub?style=flat-square&label=Version&color=818CF8)](https://github.com/Cooper81/Denn-s-Hub/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Cooper81/Denn-s-Hub/total?style=flat-square&label=Downloads&color=5EEAD4)](https://github.com/Cooper81/Denn-s-Hub/releases)
 
-**Die Anleitung im Aussehen der Homepage:** https://cooper81.github.io/Denn-s-Hub/anleitung.html
+**[<img src="docs/icons/kacheln.svg" width="18" height="18" align="top" alt=""> Zur Homepage](https://cooper81.github.io/Denn-s-Hub/)** · [<img src="docs/icons/download.svg" width="18" height="18" align="top" alt=""> Download](https://github.com/Cooper81/Denn-s-Hub/releases/latest) · [<img src="docs/icons/lizenz.svg" width="18" height="18" align="top" alt=""> Anleitung](https://cooper81.github.io/Denn-s-Hub/anleitung.html) · [<img src="docs/icons/funktionen.svg" width="18" height="18" align="top" alt=""> Was ist neu?](CHANGELOG.md) · [<img src="docs/icons/schutz.svg" width="18" height="18" align="top" alt=""> Fehler melden](https://github.com/Cooper81/Denn-s-Hub/issues)
 
-## So sieht es aus
+</div>
+
+## <img src="docs/icons/bilder.svg" width="28" height="28" align="top" alt=""> So sieht es aus
+
+Bilder mit erfundenen Beispieldaten, aufgenommen bei 1024 × 600 (Größe des Pi-Displays).
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="site/screenshots/pc.jpg"><img src="site/screenshots/pc.jpg" alt="PC-Seite"></a><br><sub>PC-Seite</sub></td>
-    <td width="33%" align="center"><a href="site/screenshots/proxmox.jpg"><img src="site/screenshots/proxmox.jpg" alt="Proxmox-Seite"></a><br><sub>Proxmox-Seite</sub></td>
-    <td width="33%" align="center"><a href="site/screenshots/claude.jpg"><img src="site/screenshots/claude.jpg" alt="Detailansicht der Claude-Kachel"></a><br><sub>Detailansicht (Claude)</sub></td>
+    <td width="50%"><img src="site/screenshots/pc.jpg" alt="PC-Seite mit Kacheln"><br><sub>PC-Seite</sub></td>
+    <td width="50%"><img src="site/screenshots/proxmox.jpg" alt="Proxmox-Seite mit Kacheln"><br><sub>Proxmox-Seite</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="site/screenshots/claude.jpg" alt="Detailansicht der Claude-Kachel" width="50%"><br><sub>Detailansicht (Claude)</sub></td>
   </tr>
 </table>
 
-<sub>Bilder mit erfundenen Demo-Daten bei 1024 × 600 Pixeln (Größe des Pi-Displays).</sub>
+## <img src="docs/icons/funktionen.svg" width="28" height="28" align="top" alt=""> Funktionen
 
-## Funktionen
+Alles auf einen Blick, ohne Cloud.
 
-<table>
-  <tr>
-    <td width="33%" valign="top"><h3>Kacheln mit Details</h3>Wert, Statusbalken und Farbwarnung. Ein Tipp öffnet Verlauf und alle Einzelwerte.</td>
-    <td width="33%" valign="top"><h3>Seiten zum Wischen</h3>„PC“, „Proxmox“ und „Apps“. Ist dein PC aus, zeigt der Hub von selbst die Proxmox-Seite.</td>
-    <td width="33%" valign="top"><h3>Editor am PC</h3>Kacheln umbenennen, färben, ausblenden, neue anlegen, mit Live-Vorschau.</td>
-  </tr>
-  <tr>
-    <td valign="top"><h3>Apps</h3>Web-Apps und arm64-Programme per URL installieren, z. B. Denn's IPTV.</td>
-    <td valign="top"><h3>Windows-Companion</h3>Sendet CPU, RAM, Laufwerke, GPU, Temperaturen und Netzwerk an den Hub.</td>
-    <td valign="top"><h3>Claude-Nutzung</h3>Schätzung aus den lokalen Claude-Code-Logs, ohne Zugangsdaten.</td>
-  </tr>
-  <tr>
-    <td valign="top"><h3>Proxmox</h3>Server, VMs, Speicher, Backups über einen schreibgeschützten API-Token.</td>
-    <td valign="top"><h3>Home Assistant</h3>Display per MQTT-Discovery als Schalter in Automationen.</td>
-    <td valign="top"><h3>Sicheres Auto-Update</h3>Von GitHub, mit Prüfsumme und automatischem Zurückrollen. Keine Cloud, keine Tracker.</td>
-  </tr>
-</table>
+| | |
+| --- | --- |
+| <img src="docs/icons/kacheln.svg" width="22" height="22" align="top" alt=""> **Kacheln mit Details** | Wert, Statusbalken und Farbwarnung. Ein Tipp öffnet Verlauf und alle Einzelwerte. Lange drücken zum Verschieben. |
+| <img src="docs/icons/seiten.svg" width="22" height="22" align="top" alt=""> **Seiten zum Wischen** | „PC“, „Proxmox“ und „Apps“. Ist dein PC aus, zeigt der Hub von selbst die Proxmox-Seite. |
+| <img src="docs/icons/editor.svg" width="22" height="22" align="top" alt=""> **Editor am PC** | Kacheln umbenennen, färben, ausblenden und neue anlegen, mit Live-Vorschau. |
+| <img src="docs/icons/appurl.svg" width="22" height="22" align="top" alt=""> **Apps** | Web-Apps und arm64-Programme per URL installieren. Denn's IPTV lässt sich direkt am Display installieren. |
+| <img src="docs/icons/windows.svg" width="22" height="22" align="top" alt=""> **Windows-Companion** | Sendet CPU, RAM, Laufwerke, GPU, Temperaturen und Netzwerk deines PCs an den Hub. |
+| <img src="docs/icons/claude.svg" width="22" height="22" align="top" alt=""> **Claude-Nutzung** | Schätzung aus den lokalen Claude-Code-Logs: 5-Stunden-Session und Woche, ohne Zugangsdaten. |
+| <img src="docs/icons/proxmox.svg" width="22" height="22" align="top" alt=""> **Proxmox** | Server, VMs und Container, Speicher und Backups über einen schreibgeschützten API-Token. |
+| <img src="docs/icons/ha.svg" width="22" height="22" align="top" alt=""> **Home Assistant** | Das Display erscheint per MQTT-Discovery als Schalter für Automationen. |
+| <img src="docs/icons/schutz.svg" width="22" height="22" align="top" alt=""> **Sicheres Auto-Update** | Von GitHub, mit Prüfsumme und automatischem Zurückrollen. |
+| <img src="docs/icons/lizenz.svg" width="22" height="22" align="top" alt=""> **Offen und lokal** | MIT-Lizenz, keine Cloud, keine Tracker. Alle Daten bleiben in deinem Netzwerk. |
 
-## Download
+## <img src="docs/icons/download.svg" width="28" height="28" align="top" alt=""> Download
 
-| Was | Wofür | Datei |
-| --- | --- | --- |
-| **Fertiges Image** (ca. 970 MB) | Raspberry Pi 4 neu aufsetzen: flashen, [Einrichtungsdatei](#fertiges-image-flashen-statt-installieren) ausfüllen, starten | [DennsHub-v0.11.4-pi4.img.xz](https://github.com/Cooper81/Denn-s-Hub/releases/download/v0.11.4/DennsHub-v0.11.4-pi4.img.xz) · [SHA-256](https://github.com/Cooper81/Denn-s-Hub/releases/download/v0.11.4/DennsHub-v0.11.4-pi4.img.xz.sha256) |
-| **Companion für Windows** | Tray-Programm, braucht die [.NET-8-Desktop-Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) | [DennsHubCompanion-win-x64.zip](https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/DennsHubCompanion-win-x64.zip) |
-| **Nur die Hub-Software** | Pi mit vorhandenem Raspberry Pi OS Lite (64-Bit) | [dennshub-pi.tar.gz](https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/dennshub-pi.tar.gz) |
+Die aktuelle Version findest du unter [Releases](https://github.com/Cooper81/Denn-s-Hub/releases/latest).
 
-Alle Versionen, Änderungen und Prüfsummen stehen unter [Releases](https://github.com/Cooper81/Denn-s-Hub/releases).
+| Wofür | Datei |
+| --- | --- |
+| <img src="docs/icons/flash.svg" width="22" height="22" align="top" alt=""> Raspberry Pi 4 neu aufsetzen (Image zum Flashen, ca. 970 MB) | [DennsHub-v0.11.4-pi4.img.xz](https://github.com/Cooper81/Denn-s-Hub/releases/download/v0.11.4/DennsHub-v0.11.4-pi4.img.xz) · [SHA-256](https://github.com/Cooper81/Denn-s-Hub/releases/download/v0.11.4/DennsHub-v0.11.4-pi4.img.xz.sha256) |
+| <img src="docs/icons/windows.svg" width="22" height="22" align="top" alt=""> Companion für Windows 10/11 ([.NET-8-Desktop-Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)) | [DennsHubCompanion-win-x64.zip](https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/DennsHubCompanion-win-x64.zip) |
+| <img src="docs/icons/installation.svg" width="22" height="22" align="top" alt=""> Nur die Hub-Software, für ein vorhandenes Raspberry Pi OS Lite (64-Bit) | [dennshub-pi.tar.gz](https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/dennshub-pi.tar.gz) |
 
----
+Prüfsummen stehen in `SHA256SUMS` im Release. Status: **Beta** – getestet auf Raspberry Pi 4 mit Display-H 10,1".
 
-## Hardware
+<!-- handbuch -->
+
+## <img src="docs/icons/hardware.svg" width="28" height="28" align="top" alt=""> Hardware
 
 - Raspberry Pi 4 Model B, Raspberry Pi OS (64-bit, Trixie)
 - 10,1" LCD „Display-H“, 1024×600, USB-Touch (Helligkeit am Drehrad des Displays)
 
-## Fertiges Image (flashen statt installieren)
+<a name="fertiges-image-flashen-statt-installieren"></a>
+
+## <img src="docs/icons/flash.svg" width="28" height="28" align="top" alt=""> Fertiges Image (flashen statt installieren)
 
 Statt von Hand zu installieren, kannst du das fertige Image mit dem **Raspberry Pi Imager** auf die SD-Karte schreiben:
 
@@ -82,7 +82,7 @@ Statt von Hand zu installieren, kannst du das fertige Image mit dem **Raspberry 
 
 Jeder Pi bekommt beim ersten Start sein eigenes Token; im Image steckt kein Geheimnis. Danach aktualisiert sich der Hub wie gewohnt selbst. Proxmox, Home Assistant und MQTT trägst du anschließend in `/etc/dennshub/config.yaml` ein.
 
-## Installation auf dem Pi
+## <img src="docs/icons/installation.svg" width="28" height="28" align="top" alt=""> Installation auf dem Pi
 
 Voraussetzung: Raspberry Pi OS Lite (64-Bit), per SSH erreichbar. Dann auf dem Pi:
 
@@ -95,7 +95,7 @@ sudo reboot
 
 Nur Backend (ohne Kiosk): `sudo bash ./install.sh --no-kiosk`. Entfernen: `sudo bash ./uninstall.sh` (`--purge` löscht auch die Konfiguration). Der Installer ist wiederholbar und behält deine Konfiguration.
 
-## Updates
+## <img src="docs/icons/update.svg" width="28" height="28" align="top" alt=""> Updates
 
 - **Pi:** Der Hub prüft alle 6 Stunden, ob auf GitHub eine neuere Version vorliegt, und zeigt dann „Update … verfügbar“ in der Fußzeile. Ein Zeitgeber (`dennshub-update.timer`, täglich um 10:00, damit ein Neustart des Kiosks nicht ein nachts ausgeschaltetes Display einschaltet) installiert sie automatisch: Download, **SHA-256-Prüfung** gegen `SHA256SUMS`, sicheres Entpacken, Sicherung der alten Version, Neustart, Gesundheitsprüfung – und bei einem Fehler **automatischer Rollback**. Das Ergebnis steht in `/var/lib/dennshub/update-status.json`.
 - **Sofort installieren:** Im Companion Tray-Menü „Hub-Update (Pi) prüfen …“ oder auf dem Pi `sudo systemctl start dennshub-update`.
@@ -104,7 +104,7 @@ Nur Backend (ohne Kiosk): `sudo bash ./install.sh --no-kiosk`. Entfernen: `sudo 
 
 Releases erscheinen unter [Releases](https://github.com/Cooper81/Denn-s-Hub/releases) mit Pi-Archiv, Companion-ZIP und `SHA256SUMS`.
 
-## Entwicklung und Release
+## <img src="docs/icons/entwickler.svg" width="28" height="28" align="top" alt=""> Entwicklung und Release
 
 Tests: `cd firmware && python -m pytest`. Ein Release entsteht, wenn ein Tag `vX.Y.Z` gepusht wird (die Version in `firmware/dennshub/__init__.py` und in der `.csproj` muss zum Tag passen); GitHub Actions baut dann Pi-Archiv und Companion und veröffentlicht sie samt Prüfsummen. Die Homepage liegt in `site/` und wird per GitHub Pages veröffentlicht.
 
@@ -115,7 +115,7 @@ Bildschirm drehen: `DENNSHUB_ROTATION` in `/etc/dennshub/kiosk.env` (`normal`, `
 
 Logs: `journalctl -u dennshub -f` und `journalctl -u dennshub-kiosk -f`.
 
-## Windows-Companion
+## <img src="docs/icons/windows.svg" width="28" height="28" align="top" alt=""> Windows-Companion
 
 Tray-Programm, das CPU, RAM, Festplatten, Temperatur, GPU und Netzwerk des PCs an den Hub schickt (`companion-windows/`, .NET 8, Sensoren über LibreHardwareMonitor).
 
@@ -127,7 +127,7 @@ Tray-Programm, das CPU, RAM, Festplatten, Temperatur, GPU und Netzwerk des PCs a
 Bauen: `dotnet publish companion-windows/DennsHub.Companion -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true`
 Schnelltest ohne Fenster: `DennsHubCompanion.exe --once --url http://DennsHub.local:8080 --token <TOKEN>`
 
-## Seiten, Wischen und Kacheln verschieben
+## <img src="docs/icons/seiten.svg" width="28" height="28" align="top" alt=""> Seiten, Wischen und Kacheln verschieben
 
 - **Zwei Seiten:** „PC“ und „Proxmox“. Wechseln per Tipp auf den Tab oben oder durch **Wischen** nach links/rechts.
 - **Auto-Wechsel:** Ist der Windows-PC mehr als 20 s nicht erreichbar, zeigt der Hub automatisch die Proxmox-Seite (Seiten ohne `requires: pc`). Kommt der PC zurück, geht es zur PC-Seite zurück. Wechselst du selbst die Seite, bleibt sie stehen.
@@ -135,7 +135,7 @@ Schnelltest ohne Fenster: `DennsHubCompanion.exe --once --url http://DennsHub.lo
 - Verschieben geht nur direkt am Display; aus dem Netzwerk nur mit dem Token (`POST /api/layout`).
 - Die Proxmox-Kacheln zeigen Demo-Daten, bis die Proxmox-Anbindung (unten) eingerichtet ist.
 
-## Proxmox-Anbindung
+## <img src="docs/icons/proxmox.svg" width="28" height="28" align="top" alt=""> Proxmox-Anbindung
 
 Der Hub liest die Proxmox-API mit einem **schreibgeschützten Token** (nur Ansehen, nichts ändern):
 
@@ -156,7 +156,7 @@ proxmox:
 
 Kacheln: Server-CPU, -RAM, VMs & Container (mit Liste), Speicher (je Pool), Last, Netzwerk, Backup (letzter `vzdump`-Lauf, bei Fehler rot) und Laufzeit/Version. Alle 10 s aktualisiert; ist Proxmox nicht erreichbar, zeigen die Kacheln „Offline“ und der Hub läuft normal weiter.
 
-## Hub-Editor (am PC)
+## <img src="docs/icons/editor.svg" width="28" height="28" align="top" alt=""> Hub-Editor (am PC)
 
 Im Tray-Menü des Companions: **Kacheln bearbeiten (Hub-Editor) …**. Dort kannst du
 
@@ -167,7 +167,7 @@ Im Tray-Menü des Companions: **Kacheln bearbeiten (Hub-Editor) …**. Dort kann
 
 Oben im Editor siehst du eine **Live-Vorschau** des Dashboards: Kachel anklicken wählt sie aus, mit der Maus ziehen ändert die Reihenfolge (braucht die WebView2-Runtime von Windows). Änderungen gelten sofort auf dem Display. Die Einstellungen liegen auf dem Pi in `/var/lib/dennshub/tiles.json`, die Reihenfolge wie bisher in `layout.json`. Für Home-Assistant-Kacheln trägst du in `/etc/dennshub/config.yaml` unter `homeassistant:` Adresse und einen *Long-Lived Access Token* selbst ein (Profil → Sicherheit). Die Quellen der PC-Wert-Kacheln bleiben auf dem PC (`%APPDATA%\DennsHub\companion.json`); der Hub kann dem Companion keine Dateien zum Lesen vorgeben. Neustart und Ausschalten laufen über einen kleinen Root-Dienst (`dennshub-system.path`), der nur diese drei festen Aktionen kennt.
 
-## Apps per URL installieren
+## <img src="docs/icons/appurl.svg" width="28" height="28" align="top" alt=""> Apps per URL installieren
 
 Im Editor: **App installieren …**. Zwei Arten:
 
@@ -176,7 +176,7 @@ Im Editor: **App installieren …**. Zwei Arten:
 
 Sicherheit: Installierte Programme liegen im Datenordner des Hub-Benutzers (`/var/lib/dennshub/apps`) und laufen **ohne Admin-Rechte**. Der Pi prüft die Architektur (nur aarch64), entpackt Archive mit Pfad- und Linkprüfung und begrenzt die Größe (700 MB). Die Startzeile baut der Hub selbst; über die Schnittstelle kann man keine eigenen Befehle einschleusen. Installieren und Entfernen geht nur mit dem Token (nicht am Display), und Anfragen fremder Webseiten werden abgewiesen. Installiere nur Programme aus Quellen, denen du vertraust. Fehlende Programme (z. B. Bibliotheken) siehst du im Protokoll `/var/lib/dennshub/app-<id>.log`. Entfernen: Kachel im Editor wählen → „Entfernen“ (löscht auch die Dateien).
 
-## Apps (z. B. Denn's IPTV)
+## <img src="docs/icons/tv.svg" width="28" height="28" align="top" alt=""> Apps (z. B. Denn's IPTV)
 
 Neben „PC“ und „Proxmox“ gibt es die Seite **Apps** mit einer Kachel pro Programm. Ein Tipp startet die App im Vollbild über dem Dashboard; beendest du sie, ist das Dashboard wieder da. Tippst du die Kachel einer laufenden App noch einmal an, wird sie beendet.
 
@@ -210,7 +210,7 @@ Die App speichert Zugangsdaten über *libsecret*, das einen Schlüsselbund-Diens
 
 Hinweise: Auf dem Display gibt es keine Bildschirmtastatur; Zugangsdaten einer App also einmal mit angeschlossener USB-Tastatur eingeben. Läuft ein Hub-Neustart (z. B. durch ein Update), wird die App beendet. Das Protokoll einer App steht in `/var/lib/dennshub/app-<id>.log`.
 
-## Home Assistant: Display ein-/ausschalten (MQTT)
+## <img src="docs/icons/ha.svg" width="28" height="28" align="top" alt=""> Home Assistant: Display ein-/ausschalten (MQTT)
 
 Der Hub meldet sich per **MQTT-Discovery** bei Home Assistant an und erscheint als Gerät „Denn's Hub“ mit dem Schalter **`switch.dennshub_display`**.
 
@@ -234,7 +234,7 @@ Themen: Befehl `dennshub/display/set` (`ON`/`OFF`), Zustand `dennshub/display/st
 
 API (aus dem Netzwerk mit Token): `POST /api/display` mit `{"on": false}`.
 
-## Claude-Nutzung (Schätzung)
+## <img src="docs/icons/claude.svg" width="28" height="28" align="top" alt=""> Claude-Nutzung (Schätzung)
 
 Der Companion liest die lokalen Claude-Code-Logs (`~/.claude/projects/**/*.jsonl`, auch `CLAUDE_CONFIG_DIR`) und zeigt auf der Claude-Kachel:
 
@@ -244,7 +244,7 @@ Der Companion liest die lokalen Claude-Code-Logs (`~/.claude/projects/**/*.jsonl
 
 Gezählt werden Input + Output + Cache-Aufbau; gelesener Cache wird separat ausgewiesen. **Das ist eine Schätzung:** Anthropic bietet keine öffentliche Schnittstelle für Abo-Limits, und Chats in der Claude-App oder im Browser stehen nicht in diesen Logs. Es werden keine Zugangsdaten und keine inoffiziellen Endpunkte benutzt.
 
-## Hub auf dem Pi aktualisieren
+## <img src="docs/icons/update.svg" width="28" height="28" align="top" alt=""> Hub auf dem Pi aktualisieren
 
 Archiv auf den Pi kopieren, entpacken und den Installer erneut ausführen (er behält deine Konfiguration):
 
@@ -252,7 +252,7 @@ Archiv auf den Pi kopieren, entpacken und den Installer erneut ausführen (er be
 tar -xzf dennshub-0.2.0-pi.tar.gz && cd dennshub && sudo bash ./install.sh && sudo reboot
 ```
 
-## Entwicklung am PC (Demo-Daten)
+## <img src="docs/icons/entwickler.svg" width="28" height="28" align="top" alt=""> Entwicklung am PC (Demo-Daten)
 
 ```powershell
 cd firmware
@@ -264,10 +264,10 @@ python -m venv .venv
 
 Dann `http://127.0.0.1:8080` öffnen. Mit `?kiosk=1` wird der Mauszeiger ausgeblendet (wie auf dem Pi).
 
-## Logo
+## <img src="docs/icons/logo.svg" width="28" height="28" align="top" alt=""> Logo
 
 Das Logo liegt an genau einer Stelle: `firmware/web/assets/logo.webp`.
 
-## Lizenz
+## <img src="docs/icons/lizenz.svg" width="28" height="28" align="top" alt=""> Lizenz
 
 MIT – © 2026 Cooper81

@@ -19,7 +19,8 @@ def slugify(value: str, separator: str = "-") -> str:
 
 def build() -> str:
     readme = (ROOT / "README.md").read_text(encoding="utf-8").replace("\r\n", "\n")
-    body = readme[readme.index("\n## Hardware") :]  # banner, buttons and screenshots are on the homepage already
+    body = readme[readme.index("<!-- handbuch -->") + len("<!-- handbuch -->") :]  # the part above is on the homepage already
+    body = re.sub(r'<img src="docs/icons/[^>]*>\s*|<a name="[^"]*"></a>\n*', "", body)  # GitHub-only decoration
     md = markdown.Markdown(extensions=["fenced_code", "tables", "sane_lists", "toc"],
                            extension_configs={"toc": {"slugify": slugify, "toc_depth": "2"}})
     content = md.convert(body)
