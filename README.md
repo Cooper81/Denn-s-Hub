@@ -19,6 +19,8 @@ Touch-Dashboard für den Raspberry Pi: PC-Werte (CPU, RAM, Festplatten, Temperat
 
 > Status: **Beta** – läuft auf Raspberry Pi 4 mit Display-H 10,1".
 
+**Die Anleitung im Aussehen der Homepage:** https://cooper81.github.io/Denn-s-Hub/anleitung.html
+
 ## So sieht es aus
 
 <table>
@@ -65,7 +67,7 @@ Alle Versionen, Änderungen und Prüfsummen stehen unter [Releases](https://gith
 
 ## Hardware
 
-- Raspberry Pi 4 Model B, Raspberry Pi OS Bookworm (64-bit)
+- Raspberry Pi 4 Model B, Raspberry Pi OS (64-bit, Trixie)
 - 10,1" LCD „Display-H“, 1024×600, USB-Touch (Helligkeit am Drehrad des Displays)
 
 ## Fertiges Image (flashen statt installieren)

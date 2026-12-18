@@ -17,6 +17,7 @@
       <a href="#funktionen">Funktionen</a>
       <a href="#download">Download</a>
       <a href="#installation">Installation</a>
+      <a href="anleitung.html">Anleitung</a>
       <a href="https://github.com/Cooper81/Denn-s-Hub">GitHub</a>
     </nav>
   </header>
@@ -65,7 +66,7 @@
       <h2>Download</h2>
       <article class="image-card">
         <h3>Fertiges Image für den Raspberry Pi 4 (zum Flashen)</h3>
-        <p>Raspberry Pi OS Lite (64-Bit) mit Denn's Hub und Touch-Kiosk, etwa 970 MB. Mit dem Raspberry Pi Imager über „Eigenes Image verwenden“ auf die SD-Karte schreiben, dann auf dem Laufwerk <code>bootfs</code> die Datei <code>dennshub-setup.txt</code> ausfüllen (Benutzer, Passwort, SSH, WLAN) und den Pi starten. Danach aktualisiert sich der Hub selbst. <a href="https://github.com/Cooper81/Denn-s-Hub#fertiges-image-flashen-statt-installieren">Anleitung</a></p>
+        <p>Raspberry Pi OS Lite (64-Bit) mit Denn's Hub und Touch-Kiosk, etwa 970 MB. Mit dem Raspberry Pi Imager über „Eigenes Image verwenden“ auf die SD-Karte schreiben, dann auf dem Laufwerk <code>bootfs</code> die Datei <code>dennshub-setup.txt</code> ausfüllen (Benutzer, Passwort, SSH, WLAN) und den Pi starten. Danach aktualisiert sich der Hub selbst. <a href="anleitung.html#fertiges-image-flashen-statt-installieren">Anleitung</a></p>
         <a class="btn primary" href="https://github.com/Cooper81/Denn-s-Hub/releases/download/v0.11.4/DennsHub-v0.11.4-pi4.img.xz">DennsHub-v0.11.4-pi4.img.xz</a>
         <a class="muted" href="https://github.com/Cooper81/Denn-s-Hub/releases/download/v0.11.4/DennsHub-v0.11.4-pi4.img.xz.sha256">Prüfsumme (SHA-256)</a>
       </article>
@@ -95,7 +96,7 @@ sudo bash ./install.sh
 sudo reboot</pre>
           Der Installer zeigt am Ende ein <b>Kopplungs-Token</b> für den Windows-Companion. Danach startet das Dashboard im Vollbild auf dem Display.</li>
         <li><b>Companion starten</b>: ZIP entpacken, <code>DennsHubCompanion.exe</code> starten, Adresse des Pi und Token eintragen, „Verbindung testen“, „Speichern“.</li>
-        <li><b>Optional:</b> Proxmox-Token und MQTT in <code>/etc/dennshub/config.yaml</code> eintragen. Beispiele stehen in der <a href="https://github.com/Cooper81/Denn-s-Hub#readme">Anleitung</a>.</li>
+        <li><b>Optional:</b> Proxmox-Token und MQTT in <code>/etc/dennshub/config.yaml</code> eintragen. Beispiele stehen in der <a href="anleitung.html">Anleitung</a>.</li>
       </ol>
     </section>
   </main>
