@@ -27,10 +27,10 @@ for _ in $(seq 60); do
   sleep 1
 done
 
-# cage parks the pointer in the middle of the screen where no program owns it, so the browser cannot hide it.
-# Nudging it once into the browser window lets the page's "cursor: none" take effect (needs the wlrctl package).
+# cage draws its pointer in the middle of the screen. Push it into the bottom right corner, where only its tip pixel
+# stays on screen (needs the wlrctl package). Repeated, because the browser takes a while to appear after a boot.
 if command -v wlrctl >/dev/null; then
-  ( for delay in 4 6 10 20; do sleep "$delay"; wlrctl pointer move 1 1 >/dev/null 2>&1; done ) &
+  ( for delay in 2 3 5 10 20 30; do sleep "$delay"; wlrctl pointer move 10000 10000 >/dev/null 2>&1; done ) &
 fi
 
 exec "$BROWSER" \

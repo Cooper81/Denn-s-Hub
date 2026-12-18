@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.2
+- **Mauszeiger im Dashboard:** Nach einem Neustart stand der Zeiger wieder in der Mitte. Auch das Dashboard schiebt ihn jetzt in die rechte untere Ecke (wirkt ab dem naechsten Start des Displays).
+
 ## 0.13.1
 - **Mauszeiger in Apps:** Nach dem Start einer App (Web-App, IPTV, Programm) schiebt der Hub den Zeiger in die rechte untere Ecke, statt dass er mitten im Bild steht.
 
