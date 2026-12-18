@@ -63,10 +63,16 @@
 
     <section id="download">
       <h2>Download</h2>
+      <article class="image-card">
+        <h3>Fertiges Image für den Raspberry Pi 4 (zum Flashen)</h3>
+        <p>Raspberry Pi OS Lite (64-Bit) mit Denn's Hub und Touch-Kiosk, etwa 970 MB. Mit dem Raspberry Pi Imager über „Eigenes Image verwenden“ auf die SD-Karte schreiben, dann auf dem Laufwerk <code>bootfs</code> die Datei <code>dennshub-setup.txt</code> ausfüllen (Benutzer, Passwort, SSH, WLAN) und den Pi starten. Danach aktualisiert sich der Hub selbst. <a href="https://github.com/Cooper81/Denn-s-Hub#fertiges-image-flashen-statt-installieren">Anleitung</a></p>
+        <a class="btn primary" href="https://github.com/Cooper81/Denn-s-Hub/releases/download/v0.11.4/DennsHub-v0.11.4-pi4.img.xz">DennsHub-v0.11.4-pi4.img.xz</a>
+        <a class="muted" href="https://github.com/Cooper81/Denn-s-Hub/releases/download/v0.11.4/DennsHub-v0.11.4-pi4.img.xz.sha256">Prüfsumme (SHA-256)</a>
+      </article>
       <div class="cards two">
         <article>
-          <h3>Hub für den Raspberry Pi</h3>
-          <p>Firmware mit Installer für Raspberry Pi OS Lite (64-Bit). Getestet auf Raspberry Pi 4 mit einem 10,1"-Display (1024 × 600).</p>
+          <h3>Nur die Hub-Software</h3>
+          <p>Für einen Pi, auf dem schon Raspberry Pi OS Lite (64-Bit) läuft: kleines Archiv mit Installer (<code>sudo bash ./install.sh</code>). Getestet auf Raspberry Pi 4 mit einem 10,1"-Display (1024 × 600).</p>
           <a class="btn primary" href="https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/dennshub-pi.tar.gz">dennshub-pi.tar.gz</a>
         </article>
         <article>

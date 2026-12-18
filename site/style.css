@@ -49,3 +49,5 @@ pre{background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:14px;p
 footer{text-align:center;color:var(--muted);padding:56px 16px 40px}
 footer p{margin:4px 0}.small{font-size:13px;max-width:760px;margin:10px auto 0}
 @media(max-width:820px){.hero{grid-template-columns:1fr}.hero-logo{max-width:300px;order:-1}}
+.image-card{margin-top:20px}
+.image-card a.muted{margin-left:14px;font-size:14px}
