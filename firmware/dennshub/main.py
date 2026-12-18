@@ -24,6 +24,7 @@ from .apps import AppError, AppManager, tile_id as app_tile_id
 from .config import load_config
 from .display import DisplayController
 from .homeassistant import HAError, HASource
+from .icons import TYPES as ICON_TYPES, Icons
 from .mqtt_bridge import MqttBridge
 from .proxmox import ProxmoxError, ProxmoxSource, guest_tile
 from .sources import MockSources, PiSources
@@ -53,13 +54,15 @@ class TileChangeBody(BaseModel):
 
 
 class AppChangeBody(BaseModel):
-    url: str
+    url: str | None = None       # web apps: new address
+    icon_url: str | None = None  # picture for the tile; "" = use the app's own again
 
 
 class InstallBody(BaseModel):
     kind: str                       # "web" | "binary"
     title: str
     url: str
+    icon_url: str | None = None     # optional picture for the tile
     sha256: str | None = None       # optional, strongly recommended for programs
     entry: str | None = None        # optional start file inside an archive
 
@@ -73,6 +76,7 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
     apps = AppManager(cfg, popen=app_popen) if app_popen else AppManager(cfg)
     installer = inst.Installer(cfg["data_dir"], client_factory=install_client)
     bg_tasks: set = set()
+    icons = Icons(cfg["data_dir"], client_factory=install_client)
     mock = cfg["mode"] == "mock"
     update_conf = cfg.get("updates", {})
     update_state = {"enabled": bool(update_conf.get("enabled")) and not mock, "current": __version__, "latest": None,
@@ -128,6 +132,9 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
                 if installer.busy and installer.status.get("app") == app_id:  # show the progress on the tile
                     word = "Installiere …" if payload.get("installable") else "Aktualisiere …"
                     payload = dict(payload, text=word, sub=installer.status.get("message", ""), level="ok", installable=False)
+                picture = icons.path_for(app_id, apps.program_dirs(app_id))
+                if picture:  # the version in the address makes the display reload a changed picture
+                    payload = dict(payload, image=f"/api/apps/{app_id}/icon?v={picture.stat().st_mtime_ns}")
                 store.update(app_tile_id(app_id), payload)
 
     def custom_hints() -> None:
@@ -138,6 +145,12 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         for d in store.custom_of("pve_guest") if pve is None else []:
             store.update(d["id"], dict(value=0, unit="", percent=None, text="–", sub="Proxmox nicht eingerichtet",
                                        level="warn", details=[{"label": "Hinweis", "value": "proxmox: in config.yaml aktivieren"}]))
+
+    async def fetch_web_icons() -> None:
+        """Web apps without a picture yet (e.g. added before this version) get theirs in the background."""
+        for app_id, app in list(apps.apps.items()):
+            if app.get("kind") == "web" and not icons.path_for(app_id, []):
+                await asyncio.to_thread(icons.fetch_web, app_id, app["url"])
 
     async def loop() -> None:
         while True:
@@ -226,6 +239,8 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         nonlocal bridge
         running_loop = asyncio.get_running_loop()
         tasks = [asyncio.create_task(loop())]
+        if not mock:
+            tasks.append(asyncio.create_task(fetch_web_icons()))
         touch = TouchExit(lambda: apps.any_running() is not None,
                           lambda: asyncio.run_coroutine_threadsafe(stop_apps(), running_loop), hold_seconds=3.0)
         touch.start()  # hold a corner of the touch display for 3 s to close the running app
@@ -316,9 +331,11 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         view = store.editor_view()
         for page in view["pages"]:
             for t in page["tiles"]:
-                if t.get("kind") == "app":  # the editor shows (and can change) the address of an installed web app
-                    a = apps.apps.get(store.defs[t["id"]].get("app", ""), {})
-                    t["app_kind"], t["url"] = a.get("kind"), a.get("url", "")
+                if t.get("action") == "launch":  # an app: the editor can set its picture (and a web app's address)
+                    app_id = store.defs[t["id"]].get("app", "")
+                    a = apps.apps.get(app_id, {})
+                    t["app_id"], t["app_kind"], t["url"] = app_id, a.get("kind"), a.get("url", "")
+                    t["icon_url"] = icons.custom_url(app_id)
         return {**view, "version": __version__,
                 "sources": {"proxmox": pve is not None, "homeassistant": ha is not None}}
 
@@ -415,17 +432,23 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         except AppError as exc:
             raise HTTPException(exc.code, str(exc))
         await asyncio.to_thread(installer.remove_files, rec)
+        icons.remove(app_id)
         tid = app_tile_id(app_id)
         if tid in store.defs:
             store.remove_tile(tid)
         await broadcast()
 
-    async def run_install(rec: dict, url: str, sha256: str | None, entry: str | None) -> None:
+    async def run_install(rec: dict, url: str, sha256: str | None, entry: str | None, icon_url: str = "") -> None:
         try:
             extra = await asyncio.to_thread(installer.install_binary, rec["id"], url, sha256, entry)
             rec.update(extra)
             apps.register(rec)
             store.add_app_tile(rec["id"], rec["title"], rec["icon"], rec["colors"])
+            if icon_url:
+                try:
+                    await asyncio.to_thread(icons.set_custom, rec["id"], icon_url)
+                except inst.InstallError as exc:
+                    log.warning("Bild fuer %s: %s", rec["id"], exc)
             refresh_apps()
             await broadcast()
             installer.finish(rec["id"])
@@ -451,6 +474,9 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
                 raise inst.InstallError("Unbekannte Art")
             url = inst.validate_url(body.url)
             sha = inst.validate_sha256(body.sha256)
+            icon_url = (body.icon_url or "").strip()
+            if icon_url:
+                inst.validate_url(icon_url)
             app_id = inst.make_app_id(title, set(apps.apps) | {t[4:] for t in store.defs if t.startswith("app_")})
             rec = {"id": app_id, "title": title, "kind": body.kind, "icon": "apps", "colors": ["#22d3ee", "#8b5cf6"]}
             if body.kind == "web":
@@ -461,6 +487,12 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
                 except TileError as exc:
                     apps.unregister(app_id)
                     raise inst.InstallError(str(exc))
+                if icon_url:
+                    try:
+                        await asyncio.to_thread(icons.set_custom, app_id, icon_url)
+                    except inst.InstallError as exc:
+                        log.warning("Bild fuer %s: %s", app_id, exc)
+                await asyncio.to_thread(icons.fetch_web, app_id, url)
                 refresh_apps()
                 await broadcast()
                 return JSONResponse({"id": app_id, "state": "done"}, status_code=201)
@@ -469,7 +501,7 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
             raise HTTPException(409 if installer.busy else 422, str(exc))
         except AppError as exc:
             raise HTTPException(exc.code, str(exc))
-        task = asyncio.create_task(run_install(rec, url, sha, (body.entry or "").strip() or None))
+        task = asyncio.create_task(run_install(rec, url, sha, (body.entry or "").strip() or None, icon_url))
         bg_tasks.add(task)
         task.add_done_callback(bg_tasks.discard)
         return JSONResponse({"id": app_id, "state": "running"}, status_code=202)
@@ -554,13 +586,21 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
 
     @app.put("/api/apps/{app_id}", dependencies=[Depends(auth)])
     async def put_app(app_id: str, body: AppChangeBody):
-        """Changes the address of an installed web app (takes effect the next time it is started)."""
+        """Changes the picture of any app, and the address of an installed web app (used from the next start)."""
         rec = next((r for r in apps.records if r["id"] == app_id), None)
-        if rec is None or rec.get("kind") != "web":
-            raise HTTPException(409, "Nur die Adresse einer installierten Web-App laesst sich aendern")
+        url = None
         try:
-            url = inst.validate_url(body.url)
-            apps.register({**rec, "url": url})
+            if body.url is not None:
+                if rec is None or rec.get("kind") != "web":
+                    raise HTTPException(409, "Nur die Adresse einer installierten Web-App laesst sich aendern")
+                url = inst.validate_url(body.url)
+            if body.icon_url is not None:
+                if app_id not in apps.apps:
+                    raise HTTPException(404, f"Unbekannte App: {app_id}")
+                await asyncio.to_thread(icons.set_custom, app_id, body.icon_url)
+            if url:
+                apps.register({**rec, "url": url})
+                await asyncio.to_thread(icons.fetch_web, app_id, url)
         except inst.InstallError as exc:
             raise HTTPException(422, str(exc))
         except AppError as exc:
@@ -568,6 +608,16 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         refresh_apps()
         await broadcast()
         return {"ok": True, "url": url}
+
+    @app.get("/api/apps/{app_id}/icon")
+    def get_app_icon(app_id: str):
+        path = icons.path_for(app_id, apps.program_dirs(app_id)) if app_id in apps.apps else None
+        if not path:
+            raise HTTPException(404, "Kein Bild")
+        # an SVG must never run as a page of the hub
+        return FileResponse(path, media_type=ICON_TYPES[path.suffix[1:].lower()],
+                            headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+                                     "X-Content-Type-Options": "nosniff"})
 
     @app.delete("/api/apps/{app_id}", dependencies=[Depends(auth)])
     async def delete_app(app_id: str):

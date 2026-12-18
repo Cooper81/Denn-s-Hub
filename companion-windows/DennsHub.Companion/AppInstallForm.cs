@@ -8,7 +8,7 @@ sealed class AppInstallForm : Form
 {
     readonly HubClient _hub;
     readonly ComboBox _kind = new();
-    readonly TextBox _title = new(), _url = new(), _sha = new(), _entry = new();
+    readonly TextBox _title = new(), _url = new(), _icon = new(), _sha = new(), _entry = new();
     readonly FlowLayoutPanel _binaryBox = new();
     readonly Label _warn = new() { AutoSize = true, ForeColor = Theme.Pink }, _msg = new() { AutoSize = true, ForeColor = Theme.Muted };
     readonly ProgressBar _bar = new() { Style = ProgressBarStyle.Continuous, Visible = false, Height = 10 };
@@ -30,7 +30,7 @@ sealed class AppInstallForm : Form
 
         _kind.Items.AddRange(new object[] { "Web-App (Webseite als App)", "Linux-Programm für den Pi (arm64)" });
         _kind.SelectedIndex = 0;
-        foreach (var c in new Control[] { _kind, _title, _url, _sha, _entry }) { Theme.StyleInput(c); c.Width = W(420); }
+        foreach (var c in new Control[] { _kind, _title, _url, _icon, _sha, _entry }) { Theme.StyleInput(c); c.Width = W(420); }
         _kind.SelectedIndexChanged += (_, _) => ShowKind();
 
         var root = new FlowLayoutPanel
@@ -41,6 +41,7 @@ sealed class AppInstallForm : Form
         Add(root, "Art der App", _kind);
         Add(root, "Titel auf der Kachel", _title);
         Add(root, "Adresse (URL)", _url);
+        Add(root, "Bild für die Kachel (URL, optional – sonst nimmt der Pi das Symbol der App)", _icon);
         _binaryBox.FlowDirection = FlowDirection.TopDown; _binaryBox.WrapContents = false; _binaryBox.AutoSize = true; _binaryBox.Margin = new Padding(0);
         Add(_binaryBox, "SHA-256-Prüfsumme (optional, empfohlen)", _sha);
         Add(_binaryBox, "Startdatei im Archiv (nur wenn mehrere Programme darin sind)", _entry);
@@ -87,7 +88,7 @@ sealed class AppInstallForm : Form
     void Lock(bool busy)
     {
         _busy = busy;
-        foreach (var c in new Control[] { _kind, _title, _url, _sha, _entry, _ok, _cancel }) c.Enabled = !busy;
+        foreach (var c in new Control[] { _kind, _title, _url, _icon, _sha, _entry, _ok, _cancel }) c.Enabled = !busy;
         _bar.Visible = busy && !IsWeb;
     }
 
@@ -107,6 +108,7 @@ sealed class AppInstallForm : Form
         if (MessageBox.Show(this, what, "App installieren", MessageBoxButtons.YesNo, IsWeb ? MessageBoxIcon.Question : MessageBoxIcon.Warning) != DialogResult.Yes) return;
 
         var spec = new JsonObject { ["kind"] = IsWeb ? "web" : "binary", ["title"] = title, ["url"] = _url.Text.Trim() };
+        if (!string.IsNullOrWhiteSpace(_icon.Text)) spec["icon_url"] = _icon.Text.Trim();
         if (!IsWeb)
         {
             if (!string.IsNullOrWhiteSpace(_sha.Text)) spec["sha256"] = _sha.Text.Trim();

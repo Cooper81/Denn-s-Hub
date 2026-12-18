@@ -318,7 +318,8 @@ class TileStore:
                 "text": cur.get("text", "–") if cur else "–",
                 "sub": cur.get("sub") if cur else None,
                 "action": d.get("action"),  # "launch" = tapping starts an app instead of opening the detail view
-                "installable": bool(cur and cur.get("installable")),  # tapping asks "install now?"
+                "installable": bool(cur and cur.get("installable")),
+                "image": cur.get("image") if cur else None,  # picture of the app instead of the line symbol  # tapping asks "install now?"
                 "details": cur.get("details", []) if cur else [],
                 "history": list(self.hist[tid]),
                 "updated": cur["updated"] if cur else None,

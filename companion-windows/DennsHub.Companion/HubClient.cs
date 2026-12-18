@@ -127,9 +127,9 @@ public sealed class HubClient : IDisposable
     public Task<(JsonNode? Body, string? Error)> InstallAppAsync(JsonObject spec) => SendAsync(HttpMethod.Post, "/api/apps/install", spec);
     /// <summary>Installs or updates an app of the hub's config that has a release source (Denn's IPTV).</summary>
     public Task<(JsonNode? Body, string? Error)> InstallSourceAsync(string appId) => SendAsync(HttpMethod.Post, $"/api/apps/{Uri.EscapeDataString(appId)}/install");
-    /// <summary>Changes the address of an installed web app.</summary>
-    public async Task<string?> ChangeAppUrlAsync(string appId, string url) =>
-        (await SendAsync(HttpMethod.Put, $"/api/apps/{Uri.EscapeDataString(appId)}", new JsonObject { ["url"] = url })).Error;
+    /// <summary>Changes an app: "url" (web apps only) and/or "icon_url" (picture on the tile, "" = the app's own).</summary>
+    public async Task<string?> ChangeAppAsync(string appId, JsonObject changes) =>
+        (await SendAsync(HttpMethod.Put, $"/api/apps/{Uri.EscapeDataString(appId)}", changes)).Error;
     public Task<(JsonNode? Body, string? Error)> GetInstallStatusAsync() => SendAsync(HttpMethod.Get, "/api/apps/install/status");
 
     /// <summary>action: restart-hub | reboot | poweroff</summary>

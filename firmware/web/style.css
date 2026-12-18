@@ -128,3 +128,6 @@ body.editor #done{display:none}
 .ask-buttons button{font:inherit;font-size:18px;font-weight:800;min-width:170px;height:54px;border-radius:16px;border:1px solid var(--line);
   background:rgba(24,26,43,.9);color:var(--tx)}
 #askYes{border:0;background:linear-gradient(90deg,#0e9db5,#7c4deb,#d6337f);color:#fff}
+/* picture of an app in place of the line symbol */
+.tile .t-img{width:54px;height:54px;object-fit:contain;border-radius:12px;pointer-events:none;flex:none}
+.tile.has-img>svg{display:none}

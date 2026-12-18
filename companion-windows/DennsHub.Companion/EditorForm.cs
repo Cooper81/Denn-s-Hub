@@ -19,7 +19,8 @@ sealed class EditorForm : Form
     readonly CheckBox _hidden = new() { Text = "Auf dem Display ausblenden", AutoSize = true };
     readonly Label _info = new() { AutoSize = true, ForeColor = Theme.Muted }, _status = new() { AutoSize = true, ForeColor = Theme.Muted };
     readonly Panel _preview = new() { Height = 44 };
-    readonly TextBox _appUrl = new();
+    readonly TextBox _appUrl = new(), _iconUrl = new();
+    readonly Label _iconUrlCaption = new() { AutoSize = true, ForeColor = Theme.Muted, Text = "Eigenes Bild (URL, leer = Symbol der App)" };
     readonly Label _appUrlCaption = new() { AutoSize = true, ForeColor = Theme.Muted, Text = "Adresse der Web-App (gilt ab dem nächsten Start)" };
     WebView2? _web;
     bool _webReady;
@@ -114,6 +115,10 @@ sealed class EditorForm : Form
         Theme.StyleInput(_appUrl); _appUrl.Width = W(340); _appUrl.MaxLength = 500;
         right.Controls.Add(_appUrlCaption); right.Controls.Add(_appUrl);
         _appUrlCaption.Visible = _appUrl.Visible = false;
+        _iconUrlCaption.Margin = new Padding(0, W(10), 0, W(2));
+        Theme.StyleInput(_iconUrl); _iconUrl.Width = W(340); _iconUrl.MaxLength = 500;
+        right.Controls.Add(_iconUrlCaption); right.Controls.Add(_iconUrl);
+        _iconUrlCaption.Visible = _iconUrl.Visible = false;
         _hidden.Margin = new Padding(0, W(12), 0, 0); _hidden.ForeColor = Theme.Text;
         right.Controls.Add(_hidden);
         _info.MaximumSize = new Size(W(340), 0); _info.Margin = new Padding(0, W(8), 0, W(8));
@@ -281,6 +286,9 @@ sealed class EditorForm : Form
         var webApp = kind == "app" && _cur["app_kind"]?.GetValue<string>() == "web";
         _appUrlCaption.Visible = _appUrl.Visible = webApp;
         _appUrl.Text = webApp ? _cur["url"]?.GetValue<string>() ?? "" : "";
+        var isAppTile = !string.IsNullOrEmpty(_cur["app_id"]?.GetValue<string>());
+        _iconUrlCaption.Visible = _iconUrl.Visible = isAppTile;
+        _iconUrl.Text = isAppTile ? _cur["icon_url"]?.GetValue<string>() ?? "" : "";
         _preview.Invalidate();
         PreviewSelect();
     }
@@ -321,12 +329,16 @@ sealed class EditorForm : Form
         if (_hidden.Checked != _cur["hidden"]!.GetValue<bool>()) ch["hidden"] = _hidden.Checked;
         var newUrl = _appUrl.Visible ? _appUrl.Text.Trim() : null;
         var urlChanged = newUrl != null && newUrl != (_cur["url"]?.GetValue<string>() ?? "");
-        if (ch.Count == 0 && !urlChanged) { Say("Nichts geändert."); return; }
+        var app = new JsonObject();
+        if (urlChanged) app["url"] = newUrl;
+        if (_iconUrl.Visible && _iconUrl.Text.Trim() != (_cur["icon_url"]?.GetValue<string>() ?? "")) app["icon_url"] = _iconUrl.Text.Trim();
+        if (ch.Count == 0 && app.Count == 0) { Say("Nichts geändert."); return; }
         var id = _cur["id"]!.GetValue<string>();
-        if (urlChanged)
+        if (app.Count > 0)
         {
-            var uerr = await _hub.ChangeAppUrlAsync(id["app_".Length..], newUrl!);
-            if (uerr != null) { Say("Adresse: " + uerr, true); return; }
+            Say("Speichere …");
+            var aerr = await _hub.ChangeAppAsync(_cur["app_id"]!.GetValue<string>(), app);
+            if (aerr != null) { Say("App: " + aerr, true); return; }
         }
         var err = ch.Count == 0 ? null : await _hub.ChangeTileAsync(id, ch);
         if (err != null) { Say("Fehler: " + err, true); return; }

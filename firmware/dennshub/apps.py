@@ -65,6 +65,14 @@ class AppManager:
                 return item
         return None
 
+    def program_dirs(self, app_id: str) -> list[Path]:
+        """Folders that hold the app's program (where a logo shipped with it can be found)."""
+        app = self.apps.get(app_id, {})
+        files = [str(i).replace("{data_dir}", str(self._log_dir)) for i in app.get("requires_any") or []]
+        if app.get("installed") and app.get("kind") == "binary":
+            return [self._log_dir / "apps" / app_id]
+        return [Path(f).parent for f in files if Path(f).is_file()]
+
     def installable(self, app: dict) -> bool:
         """The program itself is absent and the app has a release source: the display can offer to install it."""
         any_of = [str(i).replace("{data_dir}", str(self._log_dir)) for i in app.get("requires_any") or []]

@@ -111,12 +111,30 @@ async function launchApp(t) {
   } catch { toast("Keine Verbindung zum Hub."); }
 }
 
+// app tiles can show a picture instead of the line symbol
+function showImage(el, t) {
+  const src = t.image || "";
+  if ((el.dataset.img || "") === src) return;
+  el.dataset.img = src;
+  el.querySelector(".t-img")?.remove();
+  el.classList.toggle("has-img", !!src);
+  if (!src) return;
+  const img = document.createElement("img");
+  img.className = "t-img";
+  img.alt = "";
+  img.draggable = false;
+  img.onerror = () => { img.remove(); el.classList.remove("has-img"); };
+  img.src = src;
+  el.prepend(img);
+}
+
 function updateTiles() {
   for (const t of Object.values(state.tiles)) {
     let el = els.get(t.id);
     if (!el) els.set(t.id, (el = makeTile(t)));
     el.dataset.st = t.status;
     el.classList.toggle("sel", EDITOR && t.id === selectedId);
+    showImage(el, t);
     el.style.setProperty("--p", Math.max(0, Math.min(100, t.online ? t.percent ?? 0 : 0)));
     el.querySelector(".t-val").textContent = t.online ? t.text : "Offline";
     const d = t.details[0];

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0
+- **App-Symbole auf den Kacheln:** Web-Apps zeigen das Symbol ihrer Webseite, Programme (auch Denn's IPTV) ein mitgeliefertes Logo. Vorhandene Web-Apps bekommen ihres nach dem Update automatisch.
+- **Eigenes Bild:** Im Editor und beim Installieren laesst sich die URL eines Bildes angeben; es hat Vorrang, ein leeres Feld nimmt wieder das der App. Gilt auch fuer IPTV.
+
 ## 0.12.1
 - **Fix:** Nach einem Update zeigte das Display weiter die alte Oberflaeche (z. B. keine Nachfrage zum Installieren von IPTV). Der Browser fragt jetzt immer nach neueren Dateien, und die Seite laedt sich neu, sobald der Hub eine neue Version meldet.
 
