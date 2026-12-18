@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.12.1
+- **Fix:** Nach einem Update zeigte das Display weiter die alte Oberflaeche (z. B. keine Nachfrage zum Installieren von IPTV). Der Browser fragt jetzt immer nach neueren Dateien, und die Seite laedt sich neu, sobald der Hub eine neue Version meldet.
+
 ## 0.12.0
 - **IPTV am Display installieren:** Ist Denn's IPTV noch nicht installiert (z. B. nach dem Flashen des Images), zeigt die Kachel „Installieren“. Antippen fragt nach und installiert die neueste Version von GitHub (mit Pruefsumme), ganz ohne PC. Die Kachel zeigt „Installiere …“, danach „Starten“.
 

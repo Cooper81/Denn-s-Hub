@@ -265,6 +265,14 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
 
     app = FastAPI(title="Denn's Hub", version=__version__, lifespan=lifespan)
 
+    @app.middleware("http")
+    async def revalidate_ui(request: Request, call_next):
+        """The display's browser must ask for newer files after every update instead of using its disk cache."""
+        response = await call_next(request)
+        if not request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
     def auth(authorization: str = Header(default="")) -> None:
         token = cfg["auth"]["token"]
         if not token:

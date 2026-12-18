@@ -388,7 +388,10 @@ function setConn(on, text) { $("conn").className = "conn " + (on ? "on" : "off")
 $("blank").addEventListener("pointerdown", () => {
   fetch("/api/display", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: true }) }).catch(() => {});
 });
+let pageVersion = null;  // hub version this page was loaded with
 function applySnapshot(m) {
+  if (pageVersion && m.version !== pageVersion) return location.reload();  // the hub was updated: load the new UI
+  pageVersion = m.version;
   $("blank").classList.toggle("hidden", EDITOR || !m.display || m.display.on);
   state.tiles = Object.fromEntries(m.tiles.map((t) => [t.id, t]));
   state.pages = drag ? state.pages : m.pages; // do not reshuffle tiles under a finger

@@ -164,3 +164,13 @@ def test_level_override_and_custom_ttl():
 def test_ingest_disabled_without_token():
     with TestClient(create_app(cfg(mode="real"))) as c:
         assert c.post("/api/ingest/cpu", json={"value": 1}).status_code == 503
+
+
+def test_ui_files_are_revalidated_so_the_display_shows_updates():
+    from fastapi.testclient import TestClient
+    from dennshub.config import DEFAULTS
+    from dennshub.main import create_app
+    with TestClient(create_app(DEFAULTS)) as c:
+        for path in ("/", "/app.js", "/style.css"):
+            assert c.get(path).headers["cache-control"] == "no-cache"
+        assert "cache-control" not in c.get("/api/health").headers
