@@ -1,14 +1,67 @@
+<p align="center"><img src="docs/banner.svg" alt="Denn's Hub – Dein Dashboard für Pi, PC und Proxmox" width="100%"></p>
+
 # Denn's Hub
 
-[![CI](https://github.com/Cooper81/Denn-s-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/Cooper81/Denn-s-Hub/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Cooper81/Denn-s-Hub)](https://github.com/Cooper81/Denn-s-Hub/releases/latest)
-[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <a href="https://github.com/Cooper81/Denn-s-Hub/releases/download/v0.11.4/DennsHub-v0.11.4-pi4.img.xz"><img src="docs/btn-image.svg" alt="Image zum Flashen laden"></a>
+  <a href="https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/DennsHubCompanion-win-x64.zip"><img src="docs/btn-companion.svg" alt="Companion für Windows"></a>
+  <a href="https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/dennshub-pi.tar.gz"><img src="docs/btn-software.svg" alt="Nur die Hub-Software"></a>
+  <a href="https://cooper81.github.io/Denn-s-Hub/"><img src="docs/btn-homepage.svg" alt="Homepage"></a>
+</p>
 
-Touch-Dashboard für den Raspberry Pi: PC-Werte (CPU, RAM, Festplatten, Temperatur, GPU, Netzwerk), Claude-Nutzung, Proxmox-Server und Pi-Status als Kacheln. Tippen auf eine Kachel öffnet die Detailansicht mit Verlauf. Zwei Seiten zum Wischen, Display per Home Assistant schaltbar, Auto-Update.
+<p align="center">
+  <a href="https://github.com/Cooper81/Denn-s-Hub/actions/workflows/ci.yml"><img src="https://github.com/Cooper81/Denn-s-Hub/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Cooper81/Denn-s-Hub/releases/latest"><img src="https://img.shields.io/github/v/release/Cooper81/Denn-s-Hub" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-blue.svg" alt="Lizenz: MIT"></a>
+</p>
 
-**Homepage:** https://cooper81.github.io/Denn-s-Hub/
+Touch-Dashboard für den Raspberry Pi: PC-Werte (CPU, RAM, Festplatten, Temperatur, GPU, Netzwerk), Claude-Nutzung, Proxmox-Server und Pi-Status als Kacheln. Tippen auf eine Kachel öffnet die Detailansicht mit Verlauf. Seiten zum Wischen, Apps, Display per Home Assistant schaltbar, Auto-Update.
 
 > Status: **Beta** – läuft auf Raspberry Pi 4 mit Display-H 10,1".
+
+## So sieht es aus
+
+<table>
+  <tr>
+    <td width="33%" align="center"><a href="site/screenshots/pc.jpg"><img src="site/screenshots/pc.jpg" alt="PC-Seite"></a><br><sub>PC-Seite</sub></td>
+    <td width="33%" align="center"><a href="site/screenshots/proxmox.jpg"><img src="site/screenshots/proxmox.jpg" alt="Proxmox-Seite"></a><br><sub>Proxmox-Seite</sub></td>
+    <td width="33%" align="center"><a href="site/screenshots/claude.jpg"><img src="site/screenshots/claude.jpg" alt="Detailansicht der Claude-Kachel"></a><br><sub>Detailansicht (Claude)</sub></td>
+  </tr>
+</table>
+
+<sub>Bilder mit erfundenen Demo-Daten bei 1024 × 600 Pixeln (Größe des Pi-Displays).</sub>
+
+## Funktionen
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><h3>Kacheln mit Details</h3>Wert, Statusbalken und Farbwarnung. Ein Tipp öffnet Verlauf und alle Einzelwerte.</td>
+    <td width="33%" valign="top"><h3>Seiten zum Wischen</h3>„PC“, „Proxmox“ und „Apps“. Ist dein PC aus, zeigt der Hub von selbst die Proxmox-Seite.</td>
+    <td width="33%" valign="top"><h3>Editor am PC</h3>Kacheln umbenennen, färben, ausblenden, neue anlegen, mit Live-Vorschau.</td>
+  </tr>
+  <tr>
+    <td valign="top"><h3>Apps</h3>Web-Apps und arm64-Programme per URL installieren, z. B. Denn's IPTV.</td>
+    <td valign="top"><h3>Windows-Companion</h3>Sendet CPU, RAM, Laufwerke, GPU, Temperaturen und Netzwerk an den Hub.</td>
+    <td valign="top"><h3>Claude-Nutzung</h3>Schätzung aus den lokalen Claude-Code-Logs, ohne Zugangsdaten.</td>
+  </tr>
+  <tr>
+    <td valign="top"><h3>Proxmox</h3>Server, VMs, Speicher, Backups über einen schreibgeschützten API-Token.</td>
+    <td valign="top"><h3>Home Assistant</h3>Display per MQTT-Discovery als Schalter in Automationen.</td>
+    <td valign="top"><h3>Sicheres Auto-Update</h3>Von GitHub, mit Prüfsumme und automatischem Zurückrollen. Keine Cloud, keine Tracker.</td>
+  </tr>
+</table>
+
+## Download
+
+| Was | Wofür | Datei |
+| --- | --- | --- |
+| **Fertiges Image** (ca. 970 MB) | Raspberry Pi 4 neu aufsetzen: flashen, [Einrichtungsdatei](#fertiges-image-flashen-statt-installieren) ausfüllen, starten | [DennsHub-v0.11.4-pi4.img.xz](https://github.com/Cooper81/Denn-s-Hub/releases/download/v0.11.4/DennsHub-v0.11.4-pi4.img.xz) · [SHA-256](https://github.com/Cooper81/Denn-s-Hub/releases/download/v0.11.4/DennsHub-v0.11.4-pi4.img.xz.sha256) |
+| **Companion für Windows** | Tray-Programm, braucht die [.NET-8-Desktop-Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) | [DennsHubCompanion-win-x64.zip](https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/DennsHubCompanion-win-x64.zip) |
+| **Nur die Hub-Software** | Pi mit vorhandenem Raspberry Pi OS Lite (64-Bit) | [dennshub-pi.tar.gz](https://github.com/Cooper81/Denn-s-Hub/releases/latest/download/dennshub-pi.tar.gz) |
+
+Alle Versionen, Änderungen und Prüfsummen stehen unter [Releases](https://github.com/Cooper81/Denn-s-Hub/releases).
+
+---
 
 ## Hardware
 
