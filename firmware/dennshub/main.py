@@ -125,8 +125,9 @@ def create_app(cfg: dict, pve_transport=None, mqtt_factory=None, display_runner=
         for app_id in apps.apps:
             if app_tile_id(app_id) in store.defs:
                 payload = apps.payload(app_id)
-                if installer.busy and installer.status.get("app") == app_id:  # show the update on the tile
-                    payload = dict(payload, text="Aktualisiere …", sub=installer.status.get("message", ""), level="ok")
+                if installer.busy and installer.status.get("app") == app_id:  # show the progress on the tile
+                    word = "Installiere …" if payload.get("installable") else "Aktualisiere …"
+                    payload = dict(payload, text=word, sub=installer.status.get("message", ""), level="ok", installable=False)
                 store.update(app_tile_id(app_id), payload)
 
     def custom_hints() -> None:

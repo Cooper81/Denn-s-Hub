@@ -65,6 +65,11 @@ class AppManager:
                 return item
         return None
 
+    def installable(self, app: dict) -> bool:
+        """The program itself is absent and the app has a release source: the display can offer to install it."""
+        any_of = [str(i).replace("{data_dir}", str(self._log_dir)) for i in app.get("requires_any") or []]
+        return bool(app.get("install")) and bool(any_of) and not any(Path(i).is_file() for i in any_of)
+
     def running(self, app_id: str) -> bool:
         proc = self._procs.get(app_id)
         if proc is None:
@@ -93,6 +98,9 @@ class AppManager:
         if code != 0 and time.time() - when < 90:
             return dict(value=0, unit="", percent=None, text="Abgestürzt", sub=f"Beendet mit Code {code}", level="crit", details=[
                 {"label": "Beendet mit Code", "value": str(code)}, {"label": "Protokoll", "value": str(self.log_path(app_id))}])
+        if self.installable(app):
+            return dict(value=0, unit="", percent=None, text="Installieren", sub="Antippen zum Installieren", level="warn",
+                        installable=True, details=[{"label": "Status", "value": "noch nicht installiert"}])
         missing = self._missing(app)
         if missing:
             return dict(value=0, unit="", percent=None, text="Nicht installiert", sub=f"Fehlt: {Path(missing).name}", level="warn",

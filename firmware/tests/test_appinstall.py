@@ -431,3 +431,40 @@ def test_address_change_is_validated_and_limited(tmp_path):
             assert c.put("/api/apps/wetter", headers=AUTH, json={"url": bad}).status_code == 422
         assert c.put("/api/apps/iptv", headers=AUTH, json={"url": "https://x.y"}).status_code == 409  # app from config.yaml
         assert c.put("/api/apps/nope", headers=AUTH, json={"url": "https://x.y"}).status_code == 409
+
+
+# ---------- not installed yet: the display offers to install it ----------
+
+def test_missing_app_with_a_release_source_is_offered_for_installation(tmp_path):
+    with make_client(tmp_path, iptv_served()) as c:
+        time.sleep(0.2)
+        tile = next(t for t in c.get("/api/tiles").json()["tiles"] if t["id"] == "app_iptv")
+        assert tile["installable"] is True and tile["text"] == "Installieren"
+    with update_client_installed(tmp_path, iptv_served()) as c2:
+        c2.post("/api/apps/iptv/update")
+        assert wait_done(c2)["state"] == "done"
+        time.sleep(2.5)  # the hub refreshes the tile
+        tile = next(t for t in c2.get("/api/tiles").json()["tiles"] if t["id"] == "app_iptv")
+        assert tile["installable"] is False
+
+
+def update_client_installed(tmp_path, served):
+    """The hub as the display sees it (loopback, no token)."""
+    def handler(request: httpx.Request):
+        body = served.get(str(request.url))
+        return httpx.Response(200, content=body) if body is not None else httpx.Response(404)
+
+    cfg = copy.deepcopy(DEFAULTS)
+    cfg.update(data_dir=str(tmp_path), auth={"token": TOKEN})
+    factory = lambda: httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
+    return TestClient(create_app(cfg, install_client=factory), client=("127.0.0.1", 5000))
+
+
+def test_installable_only_when_the_program_itself_is_missing(tmp_path):
+    from dennshub.apps import AppManager
+    cfg = copy.deepcopy(DEFAULTS); cfg["data_dir"] = str(tmp_path)
+    m = AppManager(cfg)
+    assert m.installable(m.apps["iptv"]) is True
+    (tmp_path / "apps" / "iptv").mkdir(parents=True)
+    (tmp_path / "apps" / "iptv" / "denns_iptv").write_bytes(elf())
+    assert m.installable(m.apps["iptv"]) is False  # other missing tools are not fixed by installing

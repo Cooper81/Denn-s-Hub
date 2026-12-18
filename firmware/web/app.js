@@ -62,10 +62,39 @@ function makeTile(t) {
     if (EDITOR) return;
     if (state.edit || Date.now() < suppressClickUntil) return;
     const cur = state.tiles[t.id];
+    if (cur && cur.installable) return askInstall(cur);
     if (cur && cur.action === "launch") return launchApp(cur);
     openDetail(t.id);
   });
   return el;
+}
+
+// An app that is not installed yet (Denn's IPTV): ask, install from its release, follow the progress.
+function askInstall(t) {
+  $("askTitle").textContent = `${t.title} installieren?`;
+  $("askText").textContent = "Die neueste Version wird von GitHub geladen (etwa 13 MB), geprüft und installiert.";
+  $("ask").classList.remove("hidden");
+  $("askNo").onclick = () => $("ask").classList.add("hidden");
+  $("askYes").onclick = () => { $("ask").classList.add("hidden"); installApp(t); };
+}
+
+async function installApp(t) {
+  const id = t.id.replace(/^app_/, "");
+  toast(`${t.title} wird installiert …`);
+  try {
+    const r = await fetch(`/api/apps/${id}/update`, { method: "POST" });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      return toast(r.status === 403 ? "Installieren geht nur direkt am Display." : j.detail || "Das hat nicht geklappt.");
+    }
+    for (let i = 0; i < 600; i++) {
+      await new Promise((done) => setTimeout(done, 1000));
+      const st = await fetch("/api/apps/install/status").then((x) => x.json());
+      if (st.app !== id && st.state === "running") continue;
+      if (st.state === "done") return toast(`${t.title} ist installiert. Antippen zum Starten.`);
+      if (st.state === "error") return toast(`Installation fehlgeschlagen: ${st.message}`);
+    }
+  } catch { toast("Keine Verbindung zum Hub."); }
 }
 
 // Apps page: a tap starts the app fullscreen above the dashboard; on a running app it stops it again.

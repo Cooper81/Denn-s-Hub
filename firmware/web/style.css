@@ -118,3 +118,13 @@ body.edit .tile{animation:wiggle .28s ease-in-out infinite alternate}
 .tile.sel{outline:3px solid var(--cyan);outline-offset:3px;box-shadow:0 0 28px rgba(34,211,238,.45)}
 body.editor .tile{cursor:grab}
 body.editor #done{display:none}
+/* "install this app?" dialog */
+#ask{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(3,4,10,.72)}
+.ask-box{width:min(560px,90vw);padding:28px 30px;border-radius:22px;border:1px solid var(--line);background:#131523;text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.ask-box h2{margin:0 0 10px;font-size:26px}
+.ask-box p{margin:0 0 22px;color:var(--mute);font-size:17px;line-height:1.5}
+.ask-buttons{display:flex;gap:14px;justify-content:center}
+.ask-buttons button{font:inherit;font-size:18px;font-weight:800;min-width:170px;height:54px;border-radius:16px;border:1px solid var(--line);
+  background:rgba(24,26,43,.9);color:var(--tx)}
+#askYes{border:0;background:linear-gradient(90deg,#0e9db5,#7c4deb,#d6337f);color:#fff}

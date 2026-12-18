@@ -37,7 +37,17 @@
     </div>
   </section>
 
-  <div id="toast" class="hidden"></div>
+  <div id="ask" class="hidden" role="dialog" aria-modal="true">
+  <div class="ask-box">
+    <h2 id="askTitle"></h2>
+    <p id="askText"></p>
+    <div class="ask-buttons">
+      <button id="askNo">Abbrechen</button>
+      <button id="askYes">Installieren</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="hidden"></div>
   <div id="blank" class="hidden" aria-hidden="true"></div>
   <footer id="foot">© 2026 Cooper81 · <span id="ver"></span></footer>
   <script src="app.js"></script>

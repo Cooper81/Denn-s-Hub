@@ -194,7 +194,7 @@ apps:
     # env: {MEIN_WERT: "1"}                    # optionale Umgebungsvariablen
 ```
 
-**Denn's IPTV auf dem Pi (arm64), automatisch:** Im Editor **IPTV installieren / aktualisieren**. Der Pi lädt die neueste Version von GitHub (`Cooper81/Denn-s-IPTV`), prüft sie mit der Prüfsumme der Version (`SHA256SUMS`) und installiert sie nach `/var/lib/dennshub/apps/iptv`. Die Systempakete (`libmpv2`, `libsecret-1-0`, `gnome-keyring`, `dbus`) bringen Installer und Updater mit. Eine Installation nach `/opt/denns-iptv` funktioniert weiter, die neuere im Datenordner hat Vorrang.
+**Denn's IPTV auf dem Pi (arm64), automatisch:** Ist die App noch nicht installiert, zeigt die Kachel „Installieren“: antippen, bestätigen, fertig. Oder im Editor **IPTV installieren / aktualisieren**. Der Pi lädt die neueste Version von GitHub (`Cooper81/Denn-s-IPTV`), prüft sie mit der Prüfsumme der Version (`SHA256SUMS`) und installiert sie nach `/var/lib/dennshub/apps/iptv`. Die Systempakete (`libmpv2`, `libsecret-1-0`, `gnome-keyring`, `dbus`) bringen Installer und Updater mit. Eine Installation nach `/opt/denns-iptv` funktioniert weiter, die neuere im Datenordner hat Vorrang.
 
 **Update aus der IPTV-App:** Die App meldet selbst, wenn es eine neuere Version gibt. Zeigt sie „Jetzt aktualisieren“, ruft sie dafür den Hub auf (`POST $DENNS_HUB_URL/api/apps/iptv/update`). Der Hub schließt die App, installiert die neueste Version (mit Prüfsumme) und startet sie wieder.
 

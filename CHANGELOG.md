@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.12.0
+- **IPTV am Display installieren:** Ist Denn's IPTV noch nicht installiert (z. B. nach dem Flashen des Images), zeigt die Kachel „Installieren“. Antippen fragt nach und installiert die neueste Version von GitHub (mit Pruefsumme), ganz ohne PC. Die Kachel zeigt „Installiere …“, danach „Starten“.
+
 ## 0.11.4
 - **Fix Ton ueber HDMI:** Das Skript fand die HDMI-Soundkarte nicht, weil der Kernel sie `vc4hdmi0` statt `vc4-hdmi-0` nennt (jetzt beides, mit Test anhand der echten Kartenliste eines Pi 4). Neu: `dennshub-audio.service` legt bei jedem Start die Tonausgabe auf den Monitor, falls noch keine `/etc/asound.conf` existiert; Installer, Image und Updater richten den Dienst ein.
 
