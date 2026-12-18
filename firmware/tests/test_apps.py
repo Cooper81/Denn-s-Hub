@@ -208,3 +208,20 @@ def test_launch_gives_apps_the_blank_cursor_theme():
     env = popen.calls[-1][1]["env"]
     assert env["XCURSOR_THEME"] == "dennshub-blank"
     assert "scripts" in env["XCURSOR_PATH"]
+
+
+def test_pointer_is_pushed_into_the_corner_while_the_app_runs():
+    from dennshub.apps import park_pointer
+    calls, alive = [], iter([True, True, False])
+    park_pointer({"WAYLAND_DISPLAY": "wayland-0"}, lambda: next(alive), delays=(1, 2, 3, 4),
+                 run=lambda cmd, **kw: calls.append((cmd, kw["env"])), sleep=lambda s: None)
+    assert len(calls) == 2  # stops as soon as the app is gone
+    assert calls[0][0] == ["wlrctl", "pointer", "move", "10000", "10000"]
+    assert calls[0][1]["WAYLAND_DISPLAY"] == "wayland-0"
+
+
+def test_pointer_parking_gives_up_quietly_without_wlrctl():
+    from dennshub.apps import park_pointer
+    def missing(*a, **kw):
+        raise FileNotFoundError("wlrctl")
+    park_pointer({}, lambda: True, delays=(1, 2), run=missing, sleep=lambda s: None)

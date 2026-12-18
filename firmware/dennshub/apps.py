@@ -12,6 +12,7 @@ import os
 import shutil
 import signal
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -26,6 +27,23 @@ class AppError(Exception):
     def __init__(self, message: str, code: int = 409):
         super().__init__(message)
         self.code = code
+
+
+PARK_DELAYS = (1, 2, 3, 6, 12)  # seconds between the nudges: apps need different times to open their window
+
+
+def park_pointer(env: dict, running, delays=PARK_DELAYS, run=subprocess.run, sleep=time.sleep) -> None:
+    """cage draws its pointer in the middle of the screen, on top of web pages and programs that do not hide it.
+    Pushing it into the bottom right corner leaves only its tip pixel on screen. Needs wlrctl; best effort."""
+    for delay in delays:
+        sleep(delay)
+        if not running():
+            return
+        try:
+            run(["wlrctl", "pointer", "move", "10000", "10000"], env=env, timeout=5, check=False,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.SubprocessError):
+            return
 
 
 def tile_id(app_id: str) -> str:
@@ -180,6 +198,9 @@ class AppManager:
             raise AppError(f"Start fehlgeschlagen: {exc.strerror or exc}", 500)
         self._last_exit.pop(app_id, None)
         log.info("App %s gestartet (pid %s)", app_id, self._procs[app_id].pid)
+        if shutil.which("wlrctl"):
+            proc = self._procs[app_id]
+            threading.Thread(target=park_pointer, args=(env, lambda: proc.poll() is None), daemon=True).start()
 
     def _hide_cursor(self, env: dict) -> None:
         """Touch kiosk: give GTK apps the transparent cursor theme shipped with the hub (best effort)."""

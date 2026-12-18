@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.1
+- **Mauszeiger in Apps:** Nach dem Start einer App (Web-App, IPTV, Programm) schiebt der Hub den Zeiger in die rechte untere Ecke, statt dass er mitten im Bild steht.
+
 ## 0.13.0
 - **App-Symbole auf den Kacheln:** Web-Apps zeigen das Symbol ihrer Webseite, Programme (auch Denn's IPTV) ein mitgeliefertes Logo. Vorhandene Web-Apps bekommen ihres nach dem Update automatisch.
 - **Eigenes Bild:** Im Editor und beim Installieren laesst sich die URL eines Bildes angeben; es hat Vorrang, ein leeres Feld nimmt wieder das der App. Gilt auch fuer IPTV.
